@@ -38,8 +38,8 @@ import com.hotspotledger.app.ui.theme.LocalLedgerColors
 @Composable
 fun CardsTxScreen(state: LedgerState, vm: AppViewModel) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        com.hotspotledger.app.ui.components.PillButton("كل الفترات", vm.txFilter == TxFilter.ALL) { vm.txFilter = TxFilter.ALL }
-        com.hotspotledger.app.ui.components.PillButton("هذا الشهر", vm.txFilter == TxFilter.MONTH) { vm.txFilter = TxFilter.MONTH }
+        com.hotspotledger.app.ui.components.PillButton("كل الفترات", vm.txFilter == TxFilter.ALL, onClick = { vm.txFilter = TxFilter.ALL })
+        com.hotspotledger.app.ui.components.PillButton("هذا الشهر", vm.txFilter == TxFilter.MONTH, onClick = { vm.txFilter = TxFilter.MONTH })
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

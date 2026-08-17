@@ -109,8 +109,8 @@ fun MoneyAssetsScreen(state: LedgerState) {
 fun MoneyDebtsScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton("مستحقة لنا", vm.debtsSeg == DebtsSeg.TO_US) { vm.debtsSeg = DebtsSeg.TO_US }
-        PillButton("مستحقة علينا", vm.debtsSeg == DebtsSeg.BY_US) { vm.debtsSeg = DebtsSeg.BY_US }
+        PillButton("مستحقة لنا", vm.debtsSeg == DebtsSeg.TO_US, onClick = { vm.debtsSeg = DebtsSeg.TO_US })
+        PillButton("مستحقة علينا", vm.debtsSeg == DebtsSeg.BY_US, onClick = { vm.debtsSeg = DebtsSeg.BY_US })
     }
     val rows = if (vm.debtsSeg == DebtsSeg.TO_US) state.debtRowsToUs else state.debtRowsByUs
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
