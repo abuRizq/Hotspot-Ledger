@@ -2,11 +2,13 @@ package com.hotspotledger.app.ui.sheet
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -20,25 +22,30 @@ import androidx.compose.ui.unit.sp
 import com.hotspotledger.app.data.LedgerState
 import com.hotspotledger.app.ui.components.AmountText
 import com.hotspotledger.app.ui.components.LedgerTextField
+import com.hotspotledger.app.ui.components.PaymentMethodSelectField
 import com.hotspotledger.app.ui.components.PillButton
 import com.hotspotledger.app.ui.components.SelectField
+import com.hotspotledger.app.ui.components.SuggestTextField
 import com.hotspotledger.app.ui.nav.AppViewModel
 import com.hotspotledger.app.ui.nav.SheetKind
 import com.hotspotledger.app.ui.theme.LedgerType
 import com.hotspotledger.app.ui.theme.LocalLedgerColors
 
-fun sheetTitle(kind: SheetKind): String = when (kind) {
+fun sheetTitle(kind: SheetKind, editing: Boolean = false): String = when (kind) {
     SheetKind.CARD_TX -> "حركة بطاقات جديدة"
-    SheetKind.PACKAGE -> "باقة جديدة"
-    SheetKind.RESELLER -> "موزع جديد"
-    SheetKind.PARTNER -> "شريك جديد"
-    SheetKind.EXPENSE -> "مصروف جديد"
-    SheetKind.PURCHASE -> "مشترى جديد"
-    SheetKind.ASSET -> "أصل جديد"
-    SheetKind.DEBT -> "حركة دين"
-    SheetKind.PM -> "طريقة دفع جديدة"
-    SheetKind.VA -> "حساب افتراضي جديد"
+    SheetKind.ASSET_SALE -> "بيع أصل"
     SheetKind.VA_MOVE -> "حركة على الحساب"
+    SheetKind.PACKAGE -> if (editing) "تعديل باقة" else "باقة جديدة"
+    SheetKind.RESELLER -> if (editing) "تعديل موزع" else "موزع جديد"
+    SheetKind.PARTNER -> if (editing) "تعديل شريك" else "شريك جديد"
+    SheetKind.EXPENSE -> if (editing) "تعديل مصروف" else "مصروف جديد"
+    SheetKind.PURCHASE -> if (editing) "تعديل مشترى" else "مشترى جديد"
+    SheetKind.ASSET -> if (editing) "تعديل أصل" else "أصل جديد"
+    SheetKind.DEBT -> if (editing) "تعديل حركة دين" else "حركة دين"
+    SheetKind.PM -> if (editing) "تعديل طريقة دفع" else "طريقة دفع جديدة"
+    SheetKind.VA -> if (editing) "تعديل حساب افتراضي" else "حساب افتراضي جديد"
+    SheetKind.RESELLER_OVERRIDE -> if (editing) "تعديل نسبة العمولة" else "نسبة عمولة جديدة"
+    SheetKind.NETWORK -> if (editing) "تعديل شبكة" else "شبكة جديدة"
 }
 
 private val numberOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
@@ -50,16 +57,19 @@ fun AddSheetContent(state: LedgerState, vm: AppViewModel, kind: SheetKind) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         when (kind) {
             SheetKind.CARD_TX -> CardTxFields(state, vm)
-            SheetKind.PACKAGE -> PackageFields(vm)
+            SheetKind.PACKAGE -> PackageFields(state, vm)
             SheetKind.RESELLER -> ResellerFields(vm)
-            SheetKind.PARTNER -> PartnerFields(vm)
+            SheetKind.PARTNER -> PartnerFields(state, vm)
+            SheetKind.NETWORK -> NetworkFields(vm)
             SheetKind.EXPENSE -> ExpenseFields(state, vm)
-            SheetKind.PURCHASE -> PurchaseFields(vm)
+            SheetKind.PURCHASE -> PurchaseFields(state, vm)
             SheetKind.ASSET -> AssetFields(vm)
-            SheetKind.DEBT -> DebtFields(vm)
+            SheetKind.ASSET_SALE -> AssetSaleFields(state, vm)
+            SheetKind.DEBT -> DebtFields(state, vm)
             SheetKind.PM -> PmFields(vm)
             SheetKind.VA -> VaFields(vm)
             SheetKind.VA_MOVE -> VaMoveFields(state, vm)
+            SheetKind.RESELLER_OVERRIDE -> ResellerOverrideFields(state, vm)
         }
 
         Row(
@@ -89,7 +99,7 @@ private fun CardTxFields(state: LedgerState, vm: AppViewModel) {
     val f = vm.form
     val txType = f["tx_type"] ?: "receive"
     PillRow(
-        listOf("receive" to "استلام من المزود", "resell" to "تسليم لموزع", "direct" to "بيع مباشر"),
+        listOf("receive" to "استلام من المزود", "resell" to "تسليم لموزع", "direct" to "بيع مباشر", "return" to "إرجاع من موزع"),
         txType,
         onSelect = { vm.setField("tx_type", it) }
     )
@@ -104,7 +114,7 @@ private fun CardTxFields(state: LedgerState, vm: AppViewModel) {
 
     LedgerTextField(f["tx_qty"] ?: "", { vm.setField("tx_qty", it) }, placeholder = "الكمية", keyboardOptions = numberOptions)
 
-    if (txType == "resell") {
+    if (txType == "resell" || txType == "return") {
         val resellerId = f["tx_reseller"]
         SelectField(
             selected = state.resellers.firstOrNull { it.id == resellerId }?.name,
@@ -112,6 +122,17 @@ private fun CardTxFields(state: LedgerState, vm: AppViewModel) {
             options = state.resellers.map { it.name },
             onSelect = { name -> state.resellers.firstOrNull { it.name == name }?.let { vm.setField("tx_reseller", it.id) } }
         )
+        val txStatus = f["tx_status"] ?: if (txType == "resell") "paid" else "settle"
+        val statusOptions = if (txType == "resell") {
+            listOf("paid" to "دفع مقدم", "credit" to "بالدين")
+        } else {
+            listOf("settle" to "تسوية دين", "refund" to "استرجاع نقدي")
+        }
+        PillRow(statusOptions, txStatus, onSelect = { vm.setField("tx_status", it) })
+        val showMethod = (txType == "resell" && txStatus == "paid") || (txType == "return" && txStatus == "refund")
+        if (showMethod) {
+            PaymentMethodSelectField(state.methods, f["tx_method"], onSelect = { vm.setField("tx_method", it) })
+        }
     }
 
     LedgerTextField(f["tx_note"] ?: "", { vm.setField("tx_note", it) }, placeholder = "ملاحظة (اختياري)")
@@ -125,6 +146,12 @@ private fun CardTxFields(state: LedgerState, vm: AppViewModel) {
             val pct = if (resellerId != null && pkg != null) state.pctFor(resellerId, pkg.id) else 0.0
             val nominal = qty * (pkg?.price ?: 0.0)
             "الإيراد المتوقع" to (nominal - nominal * pct / 100.0)
+        }
+        "return" -> {
+            val resellerId = f["tx_reseller"]
+            val pct = if (resellerId != null && pkg != null) state.pctFor(resellerId, pkg.id) else 0.0
+            val nominal = qty * (pkg?.price ?: 0.0)
+            "المبلغ المسترجَع" to -(nominal - nominal * pct / 100.0)
         }
         else -> "الإيراد المتوقع" to (qty * (pkg?.price ?: 0.0))
     }
@@ -142,11 +169,24 @@ private fun CardTxFields(state: LedgerState, vm: AppViewModel) {
 }
 
 @Composable
-private fun PackageFields(vm: AppViewModel) {
+private fun PackageFields(state: LedgerState, vm: AppViewModel) {
     val f = vm.form
     LedgerTextField(f["p_name"] ?: "", { vm.setField("p_name", it) }, placeholder = "اسم الباقة")
     LedgerTextField(f["p_price"] ?: "", { vm.setField("p_price", it) }, placeholder = "سعر البيع للبطاقة", keyboardOptions = decimalOptions)
     LedgerTextField(f["p_pct"] ?: "", { vm.setField("p_pct", it) }, placeholder = "نسبة تكلفة المزود %", keyboardOptions = decimalOptions)
+    val networkId = f["p_network"]
+    SelectField(
+        selected = state.networks.firstOrNull { it.id == networkId }?.name,
+        placeholder = "الشبكة (اختياري)",
+        options = state.networks.map { it.name },
+        onSelect = { name -> state.networks.firstOrNull { it.name == name }?.let { vm.setField("p_network", it.id) } }
+    )
+}
+
+@Composable
+private fun NetworkFields(vm: AppViewModel) {
+    val f = vm.form
+    LedgerTextField(f["n_name"] ?: "", { vm.setField("n_name", it) }, placeholder = "اسم الشبكة")
 }
 
 @Composable
@@ -158,10 +198,41 @@ private fun ResellerFields(vm: AppViewModel) {
 }
 
 @Composable
-private fun PartnerFields(vm: AppViewModel) {
+private fun PartnerFields(state: LedgerState, vm: AppViewModel) {
     val f = vm.form
     LedgerTextField(f["pa_name"] ?: "", { vm.setField("pa_name", it) }, placeholder = "اسم الشريك")
     LedgerTextField(f["pa_pct"] ?: "", { vm.setField("pa_pct", it) }, placeholder = "نسبة الحصة من الربح الأساسي %", keyboardOptions = decimalOptions)
+    val scope = f["pa_scope"] ?: "all"
+    PillRow(listOf("all" to "كل الشبكات", "specific" to "شبكات محددة"), scope, onSelect = { vm.setField("pa_scope", it) })
+    if (scope == "specific") {
+        val selectedIds = (f["pa_networks"] ?: "").split(",").filter { it.isNotBlank() }.toSet()
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            state.networks.forEach { n ->
+                PillButton(n.name, n.id in selectedIds, onClick = {
+                    val next = if (n.id in selectedIds) selectedIds - n.id else selectedIds + n.id
+                    vm.setField("pa_networks", next.joinToString(","))
+                })
+            }
+        }
+    }
+    val basis = f["pa_basis"] ?: "post_distributor"
+    val basisOptions = listOf(
+        "gross" to "من السعر الإجمالي",
+        "post_provider" to "بعد خصم المزود",
+        "post_distributor" to "بعد خصم المزود والموزع",
+        "post_expenses" to "بعد خصم المزود والموزع ومصاريف الشبكة",
+    )
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        basisOptions.forEach { (value, label) ->
+            PillButton(label, basis == value, onClick = { vm.setField("pa_basis", value) })
+        }
+    }
 }
 
 @Composable
@@ -173,23 +244,24 @@ private fun ExpenseFields(state: LedgerState, vm: AppViewModel) {
     LedgerTextField(f["e_date"] ?: "", { vm.setField("e_date", it) }, placeholder = "التاريخ (yyyy-mm-dd)")
     LedgerTextField(f["e_desc"] ?: "", { vm.setField("e_desc", it) }, placeholder = "الوصف")
     LedgerTextField(f["e_amount"] ?: "", { vm.setField("e_amount", it) }, placeholder = "المبلغ", keyboardOptions = decimalOptions)
-    LedgerTextField(f["e_counterparty"] ?: "", { vm.setField("e_counterparty", it) }, placeholder = "الطرف المقابل (اختياري)")
-    val methodId = f["e_method"]
-    SelectField(
-        selected = state.methods.firstOrNull { it.id == methodId }?.name,
-        placeholder = "طريقة الدفع (اختياري)",
-        options = state.methods.map { it.name },
-        onSelect = { name -> state.methods.firstOrNull { it.name == name }?.let { vm.setField("e_method", it.id) } }
-    )
+    SuggestTextField(f["e_counterparty"] ?: "", { vm.setField("e_counterparty", it) }, suggestions = state.counterpartyList, placeholder = "الطرف المقابل (اختياري)")
+    PaymentMethodSelectField(state.methods, f["e_method"], onSelect = { vm.setField("e_method", it) }, placeholder = "طريقة الدفع (اختياري)")
 }
 
 @Composable
-private fun PurchaseFields(vm: AppViewModel) {
+private fun PurchaseFields(state: LedgerState, vm: AppViewModel) {
     val f = vm.form
     LedgerTextField(f["u_date"] ?: "", { vm.setField("u_date", it) }, placeholder = "التاريخ (yyyy-mm-dd)")
-    LedgerTextField(f["u_vendor"] ?: "", { vm.setField("u_vendor", it) }, placeholder = "المورد")
+    SuggestTextField(f["u_vendor"] ?: "", { vm.setField("u_vendor", it) }, suggestions = state.counterpartyList, placeholder = "المورد")
     LedgerTextField(f["u_desc"] ?: "", { vm.setField("u_desc", it) }, placeholder = "الوصف")
     LedgerTextField(f["u_amount"] ?: "", { vm.setField("u_amount", it) }, placeholder = "المبلغ", keyboardOptions = decimalOptions)
+    LedgerTextField(f["u_qty"] ?: "", { vm.setField("u_qty", it) }, placeholder = "الكمية (تُضاف للأصول)", keyboardOptions = numberOptions)
+    SuggestTextField(f["u_category"] ?: "", { vm.setField("u_category", it) }, suggestions = state.assetCategoryList, placeholder = "فئة الأصل")
+    val status = f["u_status"] ?: "paid"
+    PillRow(listOf("paid" to "تم الدفع", "debt" to "دين"), status, onSelect = { vm.setField("u_status", it) })
+    if (status == "paid") {
+        PaymentMethodSelectField(state.methods, f["u_method"], onSelect = { vm.setField("u_method", it) })
+    }
 }
 
 @Composable
@@ -202,16 +274,39 @@ private fun AssetFields(vm: AppViewModel) {
 }
 
 @Composable
-private fun DebtFields(vm: AppViewModel) {
+private fun AssetSaleFields(state: LedgerState, vm: AppViewModel) {
+    val c = LocalLedgerColors.current
+    val f = vm.form
+    val asset = state.assetRows.firstOrNull { it.id == vm.sellingAssetId }
+    if (asset != null) {
+        Text("${asset.name} — المتوفر: ${asset.qty}", style = LedgerType.base, fontWeight = FontWeight.SemiBold, color = c.fg1)
+    }
+    LedgerTextField(f["sa_date"] ?: "", { vm.setField("sa_date", it) }, placeholder = "التاريخ (yyyy-mm-dd)")
+    SuggestTextField(f["sa_buyer"] ?: "", { vm.setField("sa_buyer", it) }, suggestions = state.counterpartyList, placeholder = "المشتري")
+    LedgerTextField(f["sa_qty"] ?: "", { vm.setField("sa_qty", it) }, placeholder = "الكمية المباعة", keyboardOptions = numberOptions)
+    LedgerTextField(f["sa_price"] ?: "", { vm.setField("sa_price", it) }, placeholder = "سعر البيع (إجمالي)", keyboardOptions = decimalOptions)
+    val status = f["sa_status"] ?: "paid"
+    PillRow(listOf("paid" to "تم الدفع", "debt" to "دين"), status, onSelect = { vm.setField("sa_status", it) })
+    if (status == "paid") {
+        PaymentMethodSelectField(state.methods, f["sa_method"], onSelect = { vm.setField("sa_method", it) })
+    }
+}
+
+@Composable
+private fun DebtFields(state: LedgerState, vm: AppViewModel) {
     val f = vm.form
     PillRow(listOf("to_us" to "مستحقة لنا", "by_us" to "مستحقة علينا"), f["d_direction"] ?: "to_us", onSelect = {
         vm.setField("d_direction", it)
     })
-    PillRow(listOf("increase" to "زيادة", "settle" to "تسوية"), f["d_action"] ?: "increase", onSelect = {
+    val action = f["d_action"] ?: "increase"
+    PillRow(listOf("increase" to "زيادة", "settle" to "تسوية"), action, onSelect = {
         vm.setField("d_action", it)
     })
-    LedgerTextField(f["d_counterparty"] ?: "", { vm.setField("d_counterparty", it) }, placeholder = "الطرف المقابل")
+    SuggestTextField(f["d_counterparty"] ?: "", { vm.setField("d_counterparty", it) }, suggestions = state.counterpartyList, placeholder = "الطرف المقابل")
     LedgerTextField(f["d_amount"] ?: "", { vm.setField("d_amount", it) }, placeholder = "المبلغ", keyboardOptions = decimalOptions)
+    if (action == "settle") {
+        PaymentMethodSelectField(state.methods, f["d_method"], onSelect = { vm.setField("d_method", it) })
+    }
 }
 
 @Composable
@@ -249,4 +344,27 @@ private fun VaMoveFields(state: LedgerState, vm: AppViewModel) {
         )
     }
     LedgerTextField(f["vm_amount"] ?: "", { vm.setField("vm_amount", it) }, placeholder = "المبلغ", keyboardOptions = decimalOptions)
+}
+
+@Composable
+private fun ResellerOverrideFields(state: LedgerState, vm: AppViewModel) {
+    val c = LocalLedgerColors.current
+    val f = vm.form
+    val editingPackageId = vm.editingOverridePackageId
+    if (editingPackageId != null) {
+        val pkgName = state.packages.firstOrNull { it.id == editingPackageId }?.name ?: editingPackageId
+        Text(pkgName, style = LedgerType.base, fontWeight = FontWeight.SemiBold, color = c.fg1)
+    } else {
+        val resellerId = vm.detail?.id
+        val overriddenIds = resellerId?.let { rid -> state.resellerOverrides[rid]?.map { it.packageId }?.toSet() }.orEmpty()
+        val available = state.packages.filter { it.id !in overriddenIds }
+        val pkgId = f["ro_package"]
+        SelectField(
+            selected = available.firstOrNull { it.id == pkgId }?.name,
+            placeholder = "اختر باقة…",
+            options = available.map { it.name },
+            onSelect = { name -> available.firstOrNull { it.name == name }?.let { vm.setField("ro_package", it.id) } }
+        )
+    }
+    LedgerTextField(f["ro_pct"] ?: "", { vm.setField("ro_pct", it) }, placeholder = "نسبة العمولة %", keyboardOptions = decimalOptions)
 }

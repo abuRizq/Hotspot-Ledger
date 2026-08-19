@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -51,7 +48,7 @@ import com.hotspotledger.app.ui.theme.LedgerRadius
 import com.hotspotledger.app.ui.theme.LedgerType
 import com.hotspotledger.app.ui.theme.LocalLedgerColors
 
-private data class Shortcut(val label: String, val path: String, val onClick: AppViewModel.() -> Unit)
+private data class Shortcut(val label: String, val path: androidx.compose.ui.graphics.vector.ImageVector, val onClick: AppViewModel.() -> Unit)
 
 private val shortcuts = listOf(
     Shortcut("الباقات", LedgerIconPaths.scPackages) { tab = Tab.CARDS; cardsSeg = CardsSeg.PACKAGES },
@@ -193,7 +190,7 @@ private fun BalanceHeroCard(state: LedgerState) {
 @Composable
 private fun StatTile(
     modifier: Modifier = Modifier,
-    iconPath: String,
+    iconPath: androidx.compose.ui.graphics.vector.ImageVector,
     iconBg: Color,
     iconTint: Color,
     value: String,
@@ -303,36 +300,39 @@ private fun OwedTile(modifier: Modifier, bg: Color, fg: Color, label: String, am
 @Composable
 private fun ShortcutsGrid(vm: AppViewModel) {
     val c = LocalLedgerColors.current
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        userScrollEnabled = false,
-    ) {
-        items(shortcuts) { s ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .background(c.surface, RoundedCornerShape(LedgerRadius.md.dp))
-                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.borderHairline), RoundedCornerShape(LedgerRadius.md.dp))
-                    .clickable { s.onClick(vm) }
-                    .padding(horizontal = 6.dp, vertical = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Box(Modifier.size(36.dp).background(c.accentSoft, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                    LineIcon(s.path, c.accent, size = 18.dp, strokeWidth = 1.6f)
+    val chunks = shortcuts.chunked(3)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        chunks.forEach { rowItems ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                rowItems.forEach { s ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .background(c.surface, RoundedCornerShape(LedgerRadius.md.dp))
+                            .border(androidx.compose.foundation.BorderStroke(1.dp, c.borderHairline), RoundedCornerShape(LedgerRadius.md.dp))
+                            .clickable { s.onClick(vm) }
+                            .padding(horizontal = 6.dp, vertical = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(Modifier.size(36.dp).background(c.accentSoft, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                            LineIcon(s.path, c.accent, size = 18.dp, strokeWidth = 1.6f)
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            s.label,
+                            fontSize = 11.sp,
+                            color = c.fg1,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            lineHeight = 14.sp,
+                        )
+                    }
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    s.label,
-                    fontSize = 11.sp,
-                    color = c.fg1,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    lineHeight = 14.sp,
-                )
+                // Fill remaining space if the last row has fewer than 3 items
+                repeat(3 - rowItems.size) {
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
     }

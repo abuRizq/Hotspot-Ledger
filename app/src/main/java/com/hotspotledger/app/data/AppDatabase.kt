@@ -11,29 +11,34 @@ import androidx.room.RoomDatabase
         ResellerEntity::class,
         ResellerOverrideEntity::class,
         PartnerEntity::class,
+        PartnerNetworkEntity::class,
+        NetworkEntity::class,
         PaymentMethodEntity::class,
         VirtualAccountEntity::class,
         CardTransactionEntity::class,
         ExpenseEntity::class,
         PurchaseEntity::class,
         AssetEntity::class,
+        AssetSaleEntity::class,
         DebtEntity::class,
         BankTransactionEntity::class,
         SettingsEntity::class,
     ],
-    version = 1,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun packageDao(): PackageDao
     abstract fun resellerDao(): ResellerDao
     abstract fun partnerDao(): PartnerDao
+    abstract fun networkDao(): NetworkDao
     abstract fun paymentMethodDao(): PaymentMethodDao
     abstract fun virtualAccountDao(): VirtualAccountDao
     abstract fun cardTransactionDao(): CardTransactionDao
     abstract fun expenseDao(): ExpenseDao
     abstract fun purchaseDao(): PurchaseDao
     abstract fun assetDao(): AssetDao
+    abstract fun assetSaleDao(): AssetSaleDao
     abstract fun debtDao(): DebtDao
     abstract fun bankTransactionDao(): BankTransactionDao
     abstract fun settingsDao(): SettingsDao
@@ -47,7 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "hotspot_ledger.db",
-                ).build().also { instance = it }
+                ).fallbackToDestructiveMigration().build().also { instance = it }
             }
     }
 }

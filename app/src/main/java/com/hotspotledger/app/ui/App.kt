@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hotspotledger.app.ui.components.LedgerTopBar
 import com.hotspotledger.app.ui.components.SegmentRow
@@ -35,6 +36,7 @@ import com.hotspotledger.app.ui.nav.MoneySeg
 import com.hotspotledger.app.ui.nav.MoreScreen
 import com.hotspotledger.app.ui.nav.Tab
 import com.hotspotledger.app.ui.screens.AccountDetailContent
+import com.hotspotledger.app.ui.screens.CardsNetworksScreen
 import com.hotspotledger.app.ui.screens.CardsPackagesScreen
 import com.hotspotledger.app.ui.screens.CardsResellersScreen
 import com.hotspotledger.app.ui.screens.CardsTxScreen
@@ -77,6 +79,7 @@ fun App(vm: AppViewModel) {
                 CardsSeg.TX -> "حركات البطاقات"
                 CardsSeg.PACKAGES -> "الباقات"
                 CardsSeg.RESELLERS -> "الموزعون"
+                CardsSeg.NETWORKS -> "الشبكات"
             }
             Tab.MONEY -> when (vm.moneySeg) {
                 MoneySeg.EXPENSES -> "المصاريف"
@@ -113,6 +116,7 @@ fun App(vm: AppViewModel) {
                         "الحركات" to (vm.cardsSeg == CardsSeg.TX),
                         "الباقات" to (vm.cardsSeg == CardsSeg.PACKAGES),
                         "الموزعون" to (vm.cardsSeg == CardsSeg.RESELLERS),
+                        "الشبكات" to (vm.cardsSeg == CardsSeg.NETWORKS),
                     ),
                 ) { i -> vm.cardsSeg = CardsSeg.entries[i] }
                 Tab.MONEY -> SegmentRow(
@@ -140,20 +144,21 @@ fun App(vm: AppViewModel) {
                     Tab.HOME -> HomeScreen(s, vm)
                     Tab.CARDS -> when (vm.cardsSeg) {
                         CardsSeg.TX -> CardsTxScreen(s, vm)
-                        CardsSeg.PACKAGES -> CardsPackagesScreen(s)
+                        CardsSeg.PACKAGES -> CardsPackagesScreen(s, vm)
                         CardsSeg.RESELLERS -> CardsResellersScreen(s, vm)
+                        CardsSeg.NETWORKS -> CardsNetworksScreen(s, vm)
                     }
                     Tab.MONEY -> when (vm.moneySeg) {
-                        MoneySeg.EXPENSES -> MoneyExpensesScreen(s)
-                        MoneySeg.PURCHASES -> MoneyPurchasesScreen(s)
-                        MoneySeg.ASSETS -> MoneyAssetsScreen(s)
+                        MoneySeg.EXPENSES -> MoneyExpensesScreen(s, vm)
+                        MoneySeg.PURCHASES -> MoneyPurchasesScreen(s, vm)
+                        MoneySeg.ASSETS -> MoneyAssetsScreen(s, vm)
                         MoneySeg.DEBTS -> MoneyDebtsScreen(s, vm)
-                        MoneySeg.METHODS -> MoneyMethodsScreen(s)
+                        MoneySeg.METHODS -> MoneyMethodsScreen(s, vm)
                         MoneySeg.ACCOUNTS -> MoneyAccountsScreen(s, vm)
                     }
                     Tab.MORE -> when (vm.moreScreen) {
                         MoreScreen.MENU -> MoreMenuScreen(vm)
-                        MoreScreen.PARTNERS -> MorePartnersScreen(s)
+                        MoreScreen.PARTNERS -> MorePartnersScreen(s, vm)
                         MoreScreen.STATEMENT -> MoreStatementScreen(s, vm)
                         MoreScreen.BANK_IMPORT -> MoreBankImportScreen(s, vm)
                         MoreScreen.SETTINGS -> MoreSettingsScreen(s, vm)
@@ -172,7 +177,13 @@ fun App(vm: AppViewModel) {
                         DetailType.RESELLER -> s.resellers.firstOrNull { it.id == detail.id }?.name ?: ""
                         DetailType.ACCOUNT -> s.accounts.firstOrNull { it.id == detail.id }?.name ?: ""
                     }
-                    LedgerTopBar(title = detailTitle, showBack = true, showAdd = false, onBack = { vm.closeDetail() }, onAdd = {})
+                    LedgerTopBar(
+                        title = detailTitle,
+                        showBack = true,
+                        showAdd = detail.type == DetailType.RESELLER,
+                        onBack = { vm.closeDetail() },
+                        onAdd = { vm.openAddResellerOverride() },
+                    )
                     Column(
                         Modifier
                             .weight(1f)
@@ -182,7 +193,7 @@ fun App(vm: AppViewModel) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         when (detail.type) {
-                            DetailType.RESELLER -> ResellerDetailContent(s, detail.id)
+                            DetailType.RESELLER -> ResellerDetailContent(s, detail.id, vm)
                             DetailType.ACCOUNT -> {
                                 val account = s.accounts.firstOrNull { it.id == detail.id }
                                 if (account != null) {
@@ -204,12 +215,23 @@ fun App(vm: AppViewModel) {
         val toast = vm.toast
         if (toast != null) {
             Box(Modifier.fillMaxSize().padding(bottom = 76.dp, start = 16.dp, end = 16.dp), contentAlignment = Alignment.BottomCenter) {
-                Box(
+                androidx.compose.foundation.layout.Row(
                     Modifier
                         .background(c.fg1, RoundedCornerShape(10.dp))
                         .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(toast, style = LedgerType.sm, color = c.bgSecondary)
+                    Text(toast.message, style = LedgerType.sm, color = c.bgSecondary)
+                    if (toast.hasUndo) {
+                        Text(
+                            "تراجع",
+                            style = LedgerType.sm,
+                            fontWeight = FontWeight.SemiBold,
+                            color = c.accent,
+                            modifier = Modifier.clickable { vm.performUndo() },
+                        )
+                    }
                 }
             }
         }
@@ -232,7 +254,11 @@ fun App(vm: AppViewModel) {
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(sheetTitle(sheet), style = LedgerType.lg, color = c.fg1)
+                        Text(
+                            sheetTitle(sheet, vm.editingId != null || vm.editingOverridePackageId != null),
+                            style = LedgerType.lg,
+                            color = c.fg1,
+                        )
                         Box(
                             Modifier
                                 .size(28.dp)

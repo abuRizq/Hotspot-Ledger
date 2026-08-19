@@ -92,7 +92,7 @@ fun SegmentRow(items: List<Pair<String, Boolean>>, onSelect: (Int) -> Unit) {
     }
 }
 
-data class TabDef(val label: String, val iconPath: String)
+data class TabDef(val label: String, val iconPath: androidx.compose.ui.graphics.vector.ImageVector)
 
 val bottomTabDefs = listOf(
     TabDef("الرئيسية", LedgerIconPaths.tabHome),

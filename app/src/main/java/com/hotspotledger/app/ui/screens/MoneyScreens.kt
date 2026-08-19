@@ -1,7 +1,9 @@
 package com.hotspotledger.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +22,7 @@ import com.hotspotledger.app.ui.components.AmountText
 import com.hotspotledger.app.ui.components.ClickableRow
 import com.hotspotledger.app.ui.components.Ltr
 import com.hotspotledger.app.ui.components.PillButton
+import com.hotspotledger.app.ui.components.RowActions
 import com.hotspotledger.app.ui.components.RowCard
 import com.hotspotledger.app.ui.components.SectionCard
 import com.hotspotledger.app.ui.components.toColor
@@ -30,7 +33,7 @@ import com.hotspotledger.app.ui.theme.LedgerType
 import com.hotspotledger.app.ui.theme.LocalLedgerColors
 
 @Composable
-fun MoneyExpensesScreen(state: LedgerState) {
+fun MoneyExpensesScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         StatBox(Modifier.weight(1f), "مصاريف الشبكة", state.networkExpenseTotal, state.currency, c.dangerSoft, c.dangerFg)
@@ -47,14 +50,20 @@ fun MoneyExpensesScreen(state: LedgerState) {
                     )
                     Ltr { Text(e.dmy, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp)) }
                 }
-                AmountText(e.amount, state.currency, c.dangerFg, LedgerType.sm, sign = "-", fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AmountText(e.amount, state.currency, c.dangerFg, LedgerType.sm, sign = "-", fontWeight = FontWeight.Bold)
+                    RowActions(
+                        onEdit = { state.rawExpenses.firstOrNull { it.id == e.id }?.let { vm.openEditExpense(it) } },
+                        onDelete = { vm.deleteExpense(e.id) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun MoneyPurchasesScreen(state: LedgerState) {
+fun MoneyPurchasesScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.purchaseRows.forEach { u ->
@@ -64,14 +73,24 @@ fun MoneyPurchasesScreen(state: LedgerState) {
                     Text(u.vendor, fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(top = 2.dp))
                     Ltr { Text(u.dmy, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp)) }
                 }
-                AmountText(u.amount, state.currency, c.dangerFg, LedgerType.sm, sign = "-", fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AmountText(u.amount, state.currency, c.dangerFg, LedgerType.sm, sign = "-", fontWeight = FontWeight.Bold)
+                    RowActions(
+                        onEdit = {
+                            state.rawPurchases.firstOrNull { it.id == u.id }?.let { p ->
+                                vm.openEditPurchase(p, state.rawAssets.firstOrNull { it.purchaseId == p.id })
+                            }
+                        },
+                        onDelete = { vm.deletePurchase(u.id) },
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun MoneyAssetsScreen(state: LedgerState) {
+fun MoneyAssetsScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     SectionCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -99,7 +118,22 @@ fun MoneyAssetsScreen(state: LedgerState) {
                         )
                     }
                 }
-                AmountText(a.total, state.currency, c.fg1, LedgerType.sm, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AmountText(a.total, state.currency, c.fg1, LedgerType.sm, fontWeight = FontWeight.Bold)
+                    if (a.qty > 0) {
+                        Box(
+                            Modifier
+                                .clickable { state.rawAssets.firstOrNull { it.id == a.id }?.let { vm.openSellAsset(it) } }
+                                .padding(2.dp),
+                        ) {
+                            Text("بيع", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
+                        }
+                    }
+                    RowActions(
+                        onEdit = { state.rawAssets.firstOrNull { it.id == a.id }?.let { vm.openEditAsset(it) } },
+                        onDelete = { vm.deleteAsset(a.id) },
+                    )
+                }
             }
         }
     }
@@ -124,7 +158,7 @@ fun MoneyDebtsScreen(state: LedgerState, vm: AppViewModel) {
 }
 
 @Composable
-fun MoneyMethodsScreen(state: LedgerState) {
+fun MoneyMethodsScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         state.pmRows.forEach { m ->
@@ -133,7 +167,13 @@ fun MoneyMethodsScreen(state: LedgerState) {
                     Text(m.name, style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1)
                     Text(m.kindLabel, fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(top = 2.dp))
                 }
-                AmountText(m.net, state.currency, c.fg1, LedgerType.sm, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AmountText(m.net, state.currency, c.fg1, LedgerType.sm, fontWeight = FontWeight.Bold)
+                    RowActions(
+                        onEdit = { state.methods.firstOrNull { it.id == m.id }?.let { vm.openEditPaymentMethod(it) } },
+                        onDelete = { vm.deletePaymentMethod(m.id) },
+                    )
+                }
             }
         }
     }
@@ -156,7 +196,10 @@ fun MoneyAccountsScreen(state: LedgerState, vm: AppViewModel) {
                         Text(a.note, fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(top = 2.dp))
                     }
                 }
-                AmountText(a.balance, state.currency, c.fg1, LedgerType.sm, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AmountText(a.balance, state.currency, c.fg1, LedgerType.sm, fontWeight = FontWeight.Bold)
+                    RowActions(onEdit = { vm.openEditVirtualAccount(a) }, onDelete = { vm.deleteVirtualAccount(a.id) })
+                }
             }
         }
     }

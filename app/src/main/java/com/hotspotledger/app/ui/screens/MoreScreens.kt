@@ -1,8 +1,11 @@
 package com.hotspotledger.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,16 +16,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hotspotledger.app.data.todayIso
 import com.hotspotledger.app.data.BankRow
 import com.hotspotledger.app.data.LedgerState
+import com.hotspotledger.app.data.StatementSource
 import com.hotspotledger.app.data.formatAmount
 import com.hotspotledger.app.ui.components.AmountText
 import com.hotspotledger.app.ui.components.ClickableRow
 import com.hotspotledger.app.ui.components.LedgerTextField
 import com.hotspotledger.app.ui.components.Ltr
+import com.hotspotledger.app.ui.components.RowActions
 import com.hotspotledger.app.ui.components.RowCard
 import com.hotspotledger.app.ui.components.SectionCard
 import com.hotspotledger.app.ui.components.SelectField
@@ -61,7 +68,7 @@ fun MoreMenuScreen(vm: AppViewModel) {
 }
 
 @Composable
-fun MorePartnersScreen(state: LedgerState) {
+fun MorePartnersScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (state.partnerPctTotal > 100) {
@@ -78,11 +85,38 @@ fun MorePartnersScreen(state: LedgerState) {
         state.partnerRows.forEach { p ->
             SectionCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                    Text(p.name, style = LedgerType.base, fontWeight = FontWeight.Bold, color = c.fg1)
-                    Ltr { Text("${p.pct.toInt()}%", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.accent) }
+                    Column {
+                        Text(
+                            p.name, style = LedgerType.base, fontWeight = FontWeight.Bold,
+                            color = if (p.active) c.fg1 else c.fg3,
+                        )
+                        Text(
+                            "${p.networkLabel} · ${p.profitBasisLabel}",
+                            fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            Modifier
+                                .clickable { vm.togglePartnerActive(p.id) }
+                                .background(if (p.active) c.successSoft else c.bgTertiary, RoundedCornerShape(50))
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                if (p.active) "نشط" else "غير نشط",
+                                fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+                                color = if (p.active) c.successFg else c.fg3,
+                            )
+                        }
+                        Ltr { Text("${p.pct.toInt()}%", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.accent) }
+                        RowActions(
+                            onEdit = { state.partners.firstOrNull { it.id == p.id }?.let { vm.openEditPartner(it) } },
+                            onDelete = { vm.deletePartner(p.id) },
+                        )
+                    }
                 }
                 Text("إجمالي المكتسب حتى الآن", fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(top = 6.dp))
-                AmountText(p.earned, state.currency, c.fg1, LedgerType.md, fontWeight = FontWeight.Bold)
+                AmountText(p.earned, state.currency, if (p.active) c.fg1 else c.fg3, LedgerType.md, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -112,7 +146,33 @@ fun MoreStatementScreen(state: LedgerState, vm: AppViewModel) {
                         Text(row.label, style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1)
                         Ltr { Text(row.dmy, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp)) }
                     }
-                    AmountText(row.amount, state.currency, row.color.toColor(c), LedgerType.sm, sign = row.sign, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AmountText(row.amount, state.currency, row.color.toColor(c), LedgerType.sm, sign = row.sign, fontWeight = FontWeight.Bold)
+                        RowActions(
+                            onEdit = if (row.sourceType != StatementSource.BANK && row.sourceType != StatementSource.ASSET_SALE) {
+                                {
+                                    when (row.sourceType) {
+                                        StatementSource.EXPENSE -> state.rawExpenses.firstOrNull { it.id == row.sourceId }?.let { vm.openEditExpense(it) }
+                                        StatementSource.PURCHASE -> state.rawPurchases.firstOrNull { it.id == row.sourceId }?.let { p ->
+                                            vm.openEditPurchase(p, state.rawAssets.firstOrNull { it.purchaseId == p.id })
+                                        }
+                                        StatementSource.DEBT -> state.rawDebts.firstOrNull { it.id == row.sourceId }?.let { vm.openEditDebt(it) }
+                                        StatementSource.BANK -> {}
+                                        StatementSource.ASSET_SALE -> {}
+                                    }
+                                }
+                            } else null,
+                            onDelete = {
+                                when (row.sourceType) {
+                                    StatementSource.EXPENSE -> vm.deleteExpense(row.sourceId)
+                                    StatementSource.PURCHASE -> vm.deletePurchase(row.sourceId)
+                                    StatementSource.DEBT -> vm.deleteDebt(row.sourceId)
+                                    StatementSource.BANK -> vm.deleteBankTx(row.sourceId)
+                                    StatementSource.ASSET_SALE -> vm.deleteAssetSale(row.sourceId)
+                                }
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -183,13 +243,16 @@ private fun BankRowCard(b: BankRow, currency: String, vm: AppViewModel) {
                 Text(b.desc, style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1)
                 Ltr { Text(b.dmy, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp)) }
             }
-            AmountText(
-                b.amount, currency,
-                if (b.direction == "in") c.successFg else c.dangerFg,
-                LedgerType.sm,
-                sign = if (b.direction == "in") "+" else "-",
-                fontWeight = FontWeight.Bold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AmountText(
+                    b.amount, currency,
+                    if (b.direction == "in") c.successFg else c.dangerFg,
+                    LedgerType.sm,
+                    sign = if (b.direction == "in") "+" else "-",
+                    fontWeight = FontWeight.Bold,
+                )
+                RowActions(onDelete = { vm.deleteBankTx(b.id) })
+            }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LedgerTextField(
@@ -215,6 +278,13 @@ private fun BankRowCard(b: BankRow, currency: String, vm: AppViewModel) {
 @Composable
 fun MoreSettingsScreen(state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
+    val context = LocalContext.current
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let { vm.exportBackup(context.contentResolver, it) }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { vm.importBackup(context.contentResolver, it) }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionCard {
             Text("رمز العملة", fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(bottom = 6.dp))
@@ -224,6 +294,40 @@ fun MoreSettingsScreen(state: LedgerState, vm: AppViewModel) {
                 modifier = Modifier.width(60.dp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+        }
+        SectionCard {
+            Text("نسخة احتياطية", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                "احفظ نسخة من كل بياناتك في ملف تختاره، أو استعد بياناتك من نسخة محفوظة مسبقاً.",
+                fontSize = 11.sp,
+                color = c.fg2,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .background(c.accent, RoundedCornerShape(8.dp))
+                        .clickable { exportLauncher.launch("hotspot-ledger-backup-${todayIso()}.json") }
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text("تصدير نسخة احتياطية", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
+                }
+                Row(
+                    Modifier
+                        .weight(1f)
+                        .background(c.bgTertiary, RoundedCornerShape(8.dp))
+                        .clickable {
+                            importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                        }
+                        .padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text("استيراد نسخة احتياطية", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.fg1)
+                }
+            }
         }
         SectionCard {
             Text("الخصوصية", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1, modifier = Modifier.padding(bottom = 4.dp))

@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -23,6 +25,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.hotspotledger.app.data.AmountColor
 import com.hotspotledger.app.data.formatAmount
+import com.hotspotledger.app.ui.icons.LedgerIconPaths
+import com.hotspotledger.app.ui.icons.LineIcon
 import com.hotspotledger.app.ui.theme.LedgerColors
 import com.hotspotledger.app.ui.theme.LedgerRadius
 import com.hotspotledger.app.ui.theme.LedgerType
@@ -105,7 +109,7 @@ fun PillButton(text: String, active: Boolean, onClick: () -> Unit, modifier: Mod
 
 @Composable
 fun RowCard(
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.fillMaxWidth(),
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(12.dp),
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
@@ -121,10 +125,26 @@ fun RowCard(
     )
 }
 
+/** The pencil-then-trash icon pair repeated on every editable/deletable row. [onEdit] is omitted for rows without an edit action. */
+@Composable
+fun RowActions(onDelete: () -> Unit, onEdit: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    val c = com.hotspotledger.app.ui.theme.LocalLedgerColors.current
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onEdit != null) {
+            Box(Modifier.clickable(onClick = onEdit).padding(2.dp)) {
+                LineIcon(LedgerIconPaths.pencil, c.fg3, size = 15.dp, strokeWidth = 1.6f)
+            }
+        }
+        Box(Modifier.clickable(onClick = onDelete).padding(2.dp)) {
+            LineIcon(LedgerIconPaths.trash, c.fg3, size = 15.dp, strokeWidth = 1.6f)
+        }
+    }
+}
+
 @Composable
 fun ClickableRow(
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.fillMaxWidth(),
     padding: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(14.dp),
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {

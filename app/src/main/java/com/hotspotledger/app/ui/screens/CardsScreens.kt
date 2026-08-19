@@ -1,14 +1,11 @@
 package com.hotspotledger.app.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +21,7 @@ import com.hotspotledger.app.data.ResellerEntity
 import com.hotspotledger.app.ui.components.AmountText
 import com.hotspotledger.app.ui.components.ClickableRow
 import com.hotspotledger.app.ui.components.Ltr
+import com.hotspotledger.app.ui.components.RowActions
 import com.hotspotledger.app.ui.components.RowCard
 import com.hotspotledger.app.ui.components.SectionCard
 import com.hotspotledger.app.ui.components.toColor
@@ -72,28 +70,37 @@ private fun CardTxRowItem(t: CardTxRow, currency: String, onDelete: () -> Unit) 
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             AmountText(t.amount, currency, t.color.toColor(c), LedgerType.sm, fontWeight = FontWeight.Bold)
-            Box(Modifier.clickable(onClick = onDelete).padding(2.dp)) {
-                LineIcon(LedgerIconPaths.trash, c.fg3, size = 15.dp, strokeWidth = 1.6f)
-            }
+            RowActions(onDelete = onDelete)
         }
     }
 }
 
 @Composable
-fun CardsPackagesScreen(state: LedgerState) {
+fun CardsPackagesScreen(state: LedgerState, vm: AppViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        state.pkgRows.forEach { p -> PackageCard(p, state.currency) }
+        state.pkgRows.forEach { p -> PackageCard(p, state, vm) }
     }
 }
 
 @Composable
-private fun PackageCard(p: PackageRow, currency: String) {
+private fun PackageCard(p: PackageRow, state: LedgerState, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     SectionCard {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-            Text(p.name, style = LedgerType.base, fontWeight = FontWeight.Bold, color = c.fg1)
-            Ltr {
-                Text("$currency ${p.price.toInt()} · ${p.providerPct.toInt()}%", style = LedgerType.sm, color = c.fg2)
+            Column {
+                Text(p.name, style = LedgerType.base, fontWeight = FontWeight.Bold, color = c.fg1)
+                if (p.networkName.isNotEmpty()) {
+                    Text(p.networkName, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Ltr {
+                    Text("${state.currency} ${p.price.toInt()} · ${p.providerPct.toInt()}%", style = LedgerType.sm, color = c.fg2)
+                }
+                RowActions(
+                    onEdit = { state.packages.firstOrNull { it.id == p.id }?.let { vm.openEditPackage(it) } },
+                    onDelete = { vm.deletePackage(p.id) },
+                )
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,12 +133,32 @@ private fun PkgStat(modifier: Modifier, value: String, label: String, bg: androi
 @Composable
 fun CardsResellersScreen(state: LedgerState, vm: AppViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        state.resellers.forEach { r -> ResellerRow(r, onClick = { vm.openDetail(DetailType.RESELLER, r.id) }) }
+        state.resellers.forEach { r -> ResellerRow(r, vm, onClick = { vm.openDetail(DetailType.RESELLER, r.id) }) }
     }
 }
 
 @Composable
-private fun ResellerRow(r: ResellerEntity, onClick: () -> Unit) {
+fun CardsNetworksScreen(state: LedgerState, vm: AppViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        state.networks.forEach { n -> NetworkRow(n, state, vm) }
+    }
+}
+
+@Composable
+private fun NetworkRow(n: com.hotspotledger.app.data.NetworkEntity, state: LedgerState, vm: AppViewModel) {
+    val c = LocalLedgerColors.current
+    val pkgCount = state.packages.count { it.networkId == n.id }
+    RowCard {
+        Text(n.name, style = LedgerType.base, fontWeight = FontWeight.Bold, color = c.fg1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Ltr { Text("$pkgCount باقة", fontSize = 11.sp, color = c.fg3) }
+            RowActions(onEdit = { vm.openEditNetwork(n) }, onDelete = { vm.deleteNetwork(n.id) })
+        }
+    }
+}
+
+@Composable
+private fun ResellerRow(r: ResellerEntity, vm: AppViewModel, onClick: () -> Unit) {
     val c = LocalLedgerColors.current
     ClickableRow(onClick) {
         Column {
@@ -140,6 +167,7 @@ private fun ResellerRow(r: ResellerEntity, onClick: () -> Unit) {
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Ltr { Text("${r.pct.toInt()}%", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.accent) }
+            RowActions(onEdit = { vm.openEditReseller(r) }, onDelete = { vm.deleteReseller(r.id) })
             LineIcon(LedgerIconPaths.chevron, c.fg3, size = 16.dp, strokeWidth = 2f)
         }
     }

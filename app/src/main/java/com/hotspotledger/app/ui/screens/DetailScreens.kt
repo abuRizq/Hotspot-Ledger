@@ -22,14 +22,16 @@ import com.hotspotledger.app.data.ResellerOverrideRow
 import com.hotspotledger.app.data.VirtualAccountEntity
 import com.hotspotledger.app.data.formatAmount
 import com.hotspotledger.app.ui.components.Ltr
+import com.hotspotledger.app.ui.components.RowActions
 import com.hotspotledger.app.ui.components.RowCard
 import com.hotspotledger.app.ui.components.SectionCard
+import com.hotspotledger.app.ui.nav.AppViewModel
 import com.hotspotledger.app.ui.theme.LedgerRadius
 import com.hotspotledger.app.ui.theme.LedgerType
 import com.hotspotledger.app.ui.theme.LocalLedgerColors
 
 @Composable
-fun ResellerDetailContent(state: LedgerState, resellerId: String) {
+fun ResellerDetailContent(state: LedgerState, resellerId: String, vm: AppViewModel) {
     val c = LocalLedgerColors.current
     val reseller = state.resellers.firstOrNull { it.id == resellerId } ?: return
     val overrides: List<ResellerOverrideRow> = state.resellerOverrides[resellerId].orEmpty()
@@ -52,7 +54,13 @@ fun ResellerDetailContent(state: LedgerState, resellerId: String) {
             overrides.forEach { o ->
                 RowCard {
                     Text(o.packageName, style = LedgerType.sm, color = c.fg1)
-                    Ltr { Text("${o.pct.toInt()}%", style = LedgerType.sm, fontWeight = FontWeight.Bold, color = c.accent) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Ltr { Text("${o.pct.toInt()}%", style = LedgerType.sm, fontWeight = FontWeight.Bold, color = c.accent) }
+                        RowActions(
+                            onEdit = { vm.openEditResellerOverride(o.packageId, o.pct) },
+                            onDelete = { vm.deleteResellerOverride(resellerId, o.packageId) },
+                        )
+                    }
                 }
             }
         } else {

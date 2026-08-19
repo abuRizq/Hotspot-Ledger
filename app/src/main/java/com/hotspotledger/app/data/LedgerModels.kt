@@ -17,6 +17,7 @@ data class CardTxRow(
     val counterpart: String,
     val amount: Double,
     val color: AmountColor,
+    val methodId: String? = null,
 )
 
 data class PackageRow(
@@ -28,11 +29,21 @@ data class PackageRow(
     val distributed: Int,
     val remaining: Int,
     val remainingNegative: Boolean,
+    val networkId: String?,
+    val networkName: String,
 )
 
 data class ResellerOverrideRow(val packageId: String, val packageName: String, val pct: Double)
 
-data class PartnerRow(val id: String, val name: String, val pct: Double, val earned: Double)
+data class PartnerRow(
+    val id: String,
+    val name: String,
+    val pct: Double,
+    val earned: Double,
+    val active: Boolean,
+    val networkLabel: String,
+    val profitBasisLabel: String,
+)
 
 data class MethodRow(val id: String, val name: String, val kindLabel: String, val net: Double)
 
@@ -67,6 +78,18 @@ data class AssetRow(
     val total: Double,
 )
 
+data class AssetSaleRow(
+    val id: String,
+    val assetId: String,
+    val assetName: String,
+    val date: String,
+    val dmy: String,
+    val qty: Int,
+    val salePrice: Double,
+    val buyer: String,
+    val methodId: String?,
+)
+
 data class BreakdownStep(
     val label: String,
     val amount: Double,
@@ -86,7 +109,11 @@ data class BankRow(
     val isOut: Boolean,
 )
 
+enum class StatementSource { EXPENSE, PURCHASE, DEBT, BANK, ASSET_SALE }
+
 data class StatementRow(
+    val sourceType: StatementSource,
+    val sourceId: String,
     val label: String,
     val date: String,
     val dmy: String,
@@ -113,6 +140,7 @@ data class LedgerState(
     val resellers: List<ResellerEntity>,
     val resellerOverrides: Map<String, List<ResellerOverrideRow>>,
     val partners: List<PartnerEntity>,
+    val networks: List<NetworkEntity>,
     val methods: List<PaymentMethodEntity>,
     val accounts: List<VirtualAccountEntity>,
     val allTx: List<CardTxRow>,
@@ -130,6 +158,7 @@ data class LedgerState(
     val personalExpenseTotal: Double,
     val purchaseTotal: Double,
     val assetsTotal: Double,
+    val assetSaleTotal: Double,
     val networkProfit: Double,
     val overallBalance: Double,
     val totalOwedToUs: Double,
@@ -141,6 +170,7 @@ data class LedgerState(
     val allocatedTotal: Double,
     val unallocated: Double,
     val counterpartyList: List<String>,
+    val assetCategoryList: List<String>,
     val dupCount: Int,
     val bankRows: List<BankRow>,
     val bankIn: Double,
@@ -148,9 +178,16 @@ data class LedgerState(
     val expenseRows: List<ExpenseRow>,
     val purchaseRows: List<PurchaseRow>,
     val assetRows: List<AssetRow>,
+    val assetSaleRows: List<AssetSaleRow>,
     val breakdown: List<BreakdownStep>,
     val rawDebts: List<DebtEntity>,
     val rawBank: List<BankTransactionEntity>,
+    val rawCardTx: List<CardTransactionEntity>,
+    val rawExpenses: List<ExpenseEntity>,
+    val rawPurchases: List<PurchaseEntity>,
+    val rawAssets: List<AssetEntity>,
+    val rawAssetSales: List<AssetSaleEntity>,
+    val rawPartnerNetworks: List<PartnerNetworkEntity>,
 ) {
     val overallBalanceColor: AmountColor get() = if (overallBalance >= 0) AmountColor.NEUTRAL else AmountColor.DANGER
     val networkProfitColor: AmountColor get() = if (networkProfit >= 0) AmountColor.SUCCESS else AmountColor.DANGER
@@ -172,22 +209,31 @@ data class LedgerState(
 
         expenseRows.filter { it.counterparty == counterparty }.forEach {
             outTotal += it.amount
-            rows += StatementRow(it.desc, it.date, it.dmy, it.amount, "-", AmountColor.DANGER)
+            rows += StatementRow(StatementSource.EXPENSE, it.id, it.desc, it.date, it.dmy, it.amount, "-", AmountColor.DANGER)
         }
         purchaseRows.filter { it.vendor == counterparty }.forEach {
             outTotal += it.amount
-            rows += StatementRow(it.desc, it.date, it.dmy, it.amount, "-", AmountColor.DANGER)
+            rows += StatementRow(StatementSource.PURCHASE, it.id, it.desc, it.date, it.dmy, it.amount, "-", AmountColor.DANGER)
+        }
+        assetSaleRows.filter { it.buyer == counterparty }.forEach {
+            inTotal += it.salePrice
+            rows += StatementRow(StatementSource.ASSET_SALE, it.id, "بيع: ${it.assetName}", it.date, it.dmy, it.salePrice, "+", AmountColor.SUCCESS)
         }
         rawDebts.filter { it.counterparty == counterparty }.forEach { d ->
             val inFlow = (d.direction == "to_us" && d.action == "settle") ||
                 (d.direction == "by_us" && d.action == "increase")
-            if (inFlow) inTotal += d.amount else outTotal += d.amount
+            // Debts auto-created alongside a Purchase/CardTx/AssetSale are already reflected by that
+            // source row above — counting both here would double the in/out totals for the counterparty.
+            val isAutoLinked = d.note.startsWith("purchase:") || d.note.startsWith("cardtx:") || d.note.startsWith("assetsale:")
+            if (!isAutoLinked) {
+                if (inFlow) inTotal += d.amount else outTotal += d.amount
+            }
             val label = if (d.action == "increase") "دين جديد" else "تسوية دين"
-            rows += StatementRow(label, d.date, isoToDmy(d.date), d.amount, if (inFlow) "+" else "-", if (inFlow) AmountColor.SUCCESS else AmountColor.DANGER)
+            rows += StatementRow(StatementSource.DEBT, d.id, label, d.date, isoToDmy(d.date), d.amount, if (inFlow) "+" else "-", if (inFlow) AmountColor.SUCCESS else AmountColor.DANGER)
         }
         rawBank.filter { it.counterparty == counterparty }.forEach { b ->
             if (b.direction == "in") inTotal += b.amount else outTotal += b.amount
-            rows += StatementRow(b.desc, b.date, isoToDmy(b.date), b.amount, if (b.direction == "in") "+" else "-", if (b.direction == "in") AmountColor.SUCCESS else AmountColor.DANGER)
+            rows += StatementRow(StatementSource.BANK, b.id, b.desc, b.date, isoToDmy(b.date), b.amount, if (b.direction == "in") "+" else "-", if (b.direction == "in") AmountColor.SUCCESS else AmountColor.DANGER)
         }
 
         val dm = debtRowsToUs.firstOrNull { it.counterparty == counterparty }

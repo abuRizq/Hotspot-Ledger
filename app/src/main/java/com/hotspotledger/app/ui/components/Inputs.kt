@@ -2,9 +2,13 @@ package com.hotspotledger.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
@@ -20,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.hotspotledger.app.data.PaymentMethodEntity
 import com.hotspotledger.app.ui.icons.LedgerIconPaths
 import com.hotspotledger.app.ui.icons.LineIcon
 import androidx.compose.ui.draw.drawBehind
@@ -29,10 +34,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hotspotledger.app.ui.theme.LedgerType
 import com.hotspotledger.app.ui.theme.LocalLedgerColors
 import com.hotspotledger.app.ui.theme.TajawalFontFamily
 
@@ -75,6 +82,49 @@ fun LedgerTextField(
     }
 }
 
+/**
+ * A [LedgerTextField] paired with a horizontally scrollable bar of matching entries from
+ * [suggestions] — tapping one fills the field, but typing anything else is always accepted too.
+ * Unlike a dropdown, the bar sits inline so only a couple of chips show at once and the rest are
+ * a swipe away, instead of covering the field or forcing a choice.
+ */
+@Composable
+fun SuggestTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    suggestions: List<String>,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    maxSuggestions: Int = 12,
+) {
+    val c = LocalLedgerColors.current
+    val filtered = remember(value, suggestions) {
+        val matches = if (value.isBlank()) suggestions else suggestions.filter { it.contains(value, ignoreCase = true) && it != value }
+        matches.take(maxSuggestions)
+    }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        LedgerTextField(value, onValueChange, placeholder = placeholder, keyboardOptions = keyboardOptions)
+        if (filtered.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                filtered.forEach { s ->
+                    Row(
+                        Modifier
+                            .background(c.bgTertiary, RoundedCornerShape(50))
+                            .clickable { onValueChange(s) }
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                    ) {
+                        Text(s, style = LedgerType.sm, color = c.fg2, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
 /** Mirrors the prototype's <select>: a bordered field that opens a dropdown of plain-string options. */
 @Composable
 fun SelectField(
@@ -111,6 +161,24 @@ fun SelectField(
             }
         }
     }
+}
+
+/** Shared "طريقة الدفع" method picker used across the add/edit sheets. */
+@Composable
+fun PaymentMethodSelectField(
+    methods: List<PaymentMethodEntity>,
+    selectedId: String?,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "طريقة الدفع",
+) {
+    SelectField(
+        selected = methods.firstOrNull { it.id == selectedId }?.name,
+        placeholder = placeholder,
+        options = methods.map { it.name },
+        onSelect = { name -> methods.firstOrNull { it.name == name }?.let { onSelect(it.id) } },
+        modifier = modifier,
+    )
 }
 
 fun Modifier.dashedBorder(color: Color, radius: Dp, strokeWidth: Dp = 2.dp): Modifier = drawBehind {
