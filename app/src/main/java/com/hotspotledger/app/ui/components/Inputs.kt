@@ -1,5 +1,7 @@
 package com.hotspotledger.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -28,6 +30,8 @@ import com.hotspotledger.app.data.PaymentMethodEntity
 import com.hotspotledger.app.ui.icons.LedgerIconPaths
 import com.hotspotledger.app.ui.icons.LineIcon
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -54,12 +58,14 @@ fun LedgerTextField(
     textAlign: TextAlign = TextAlign.Start,
 ) {
     val c = LocalLedgerColors.current
+    var focused by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(if (focused) c.accent else c.borderSubtle, label = "fieldBorder")
     val style = TextStyle(fontFamily = TajawalFontFamily, fontSize = 14.sp, color = c.fg1, textAlign = textAlign)
     Box(
         modifier
             .fillMaxWidth()
             .background(c.surface, RoundedCornerShape(8.dp))
-            .border(androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle), RoundedCornerShape(8.dp))
+            .border(androidx.compose.foundation.BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 11.dp),
     ) {
         BasicTextField(
@@ -69,7 +75,7 @@ fun LedgerTextField(
             singleLine = true,
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = keyboardOptions,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
             decorationBox = { inner ->
                 Box {
                     if (value.isEmpty() && placeholder.isNotEmpty()) {
@@ -136,12 +142,14 @@ fun SelectField(
 ) {
     val c = LocalLedgerColors.current
     var expanded by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(if (expanded) c.accent else c.borderSubtle, label = "selectBorder")
+    val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevronRotation")
     Box(modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .background(c.surface, RoundedCornerShape(8.dp))
-                .border(androidx.compose.foundation.BorderStroke(1.dp, c.borderSubtle), RoundedCornerShape(8.dp))
+                .border(androidx.compose.foundation.BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
                 .clickable { expanded = true }
                 .padding(horizontal = 12.dp, vertical = 11.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
@@ -153,11 +161,26 @@ fun SelectField(
                 fontSize = 14.sp,
                 color = if (selected == null) c.fg3 else c.fg1,
             )
-            LineIcon(LedgerIconPaths.chevronDown, c.fg3, size = 14.dp, strokeWidth = 2f)
+            LineIcon(LedgerIconPaths.chevronDown, c.fg3, size = 14.dp, strokeWidth = 2f, modifier = Modifier.rotate(chevronRotation))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { opt ->
-                DropdownMenuItem(text = { Text(opt, fontFamily = TajawalFontFamily) }, onClick = { onSelect(opt); expanded = false })
+                val isSelected = opt == selected
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            opt,
+                            fontFamily = TajawalFontFamily,
+                            fontSize = 14.sp,
+                            color = if (isSelected) c.accent else c.fg1,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        { LineIcon(LedgerIconPaths.check, c.accent, size = 16.dp, strokeWidth = 2.2f) }
+                    } else null,
+                    onClick = { onSelect(opt); expanded = false },
+                )
             }
         }
     }

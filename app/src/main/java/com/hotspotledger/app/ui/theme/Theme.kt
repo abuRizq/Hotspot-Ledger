@@ -1,7 +1,9 @@
 package com.hotspotledger.app.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -9,6 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+
+/** Matches DropdownMenu's popup corner radius (MaterialTheme.shapes.extraSmall) to LedgerRadius.md,
+ * since that's the only stock-shape token any Material3 component in this app reads. */
+private val LedgerShapes = Shapes(extraSmall = RoundedCornerShape(LedgerRadius.md.dp))
 
 /** Every Material3 typography slot defaults to Tajawal, so a plain Text() without an
  * explicit style still renders in the app's Arabic font instead of falling back to Roboto. */
@@ -50,6 +57,7 @@ fun HotspotLedgerTheme(
         MaterialTheme(
             colorScheme = materialScheme,
             typography = LedgerTypography,
+            shapes = LedgerShapes,
             content = content,
         )
     }

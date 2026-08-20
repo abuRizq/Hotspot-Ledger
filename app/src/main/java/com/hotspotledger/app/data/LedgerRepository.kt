@@ -527,6 +527,7 @@ private fun computeLedgerState(
         "gross" -> grossRevenueTotal
         "post_provider" -> grossRevenueTotal - totalProviderCost
         "post_expenses" -> baseProfit - networkExpenseTotal
+        "full" -> baseProfit - networkExpenseTotal - purchaseTotal + assetSaleTotal
         else -> baseProfit // "post_distributor"
     }
 
@@ -534,6 +535,7 @@ private fun computeLedgerState(
         "gross" -> ids.sumOf { grossRevenueByNetwork[it] ?: 0.0 }
         "post_provider" -> ids.sumOf { (grossRevenueByNetwork[it] ?: 0.0) - (costByNetwork[it] ?: 0.0) }
         "post_expenses" -> networkBaseProfit(ids) - networkExpenseTotal
+        "full" -> networkBaseProfit(ids) - networkExpenseTotal - purchaseTotal + assetSaleTotal
         else -> networkBaseProfit(ids)
     }
 
@@ -541,6 +543,7 @@ private fun computeLedgerState(
         "gross" -> "من السعر الإجمالي"
         "post_provider" -> "بعد خصم المزود"
         "post_expenses" -> "بعد خصم المزود والموزع ومصاريف الشبكة"
+        "full" -> "شريك كامل — بعد خصم المزود والموزع والمصاريف والمشتريات، وحصة من بيع الأصول"
         else -> "بعد خصم المزود والموزع"
     }
 

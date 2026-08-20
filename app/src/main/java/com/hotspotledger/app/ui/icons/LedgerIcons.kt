@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ArrowDown
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.Boxes
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CreditCard
@@ -37,6 +38,7 @@ object LedgerIconPaths {
     val chevron = Lucide.ChevronRight
     val plus = Lucide.Plus
     val chevronDown = Lucide.ChevronDown
+    val check = Lucide.Check
     val trash = Lucide.Trash
     val arrowUp = Lucide.ArrowUp
     val arrowDown = Lucide.ArrowDown

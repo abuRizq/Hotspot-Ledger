@@ -88,6 +88,13 @@ fun SectionCard(
     )
 }
 
+/** Muted caption above a group of related form controls — formalizes the fontSize=11.sp/c.fg2 pattern used across screens. */
+@Composable
+fun FieldSectionLabel(text: String, modifier: Modifier = Modifier) {
+    val c = com.hotspotledger.app.ui.theme.LocalLedgerColors.current
+    Text(text, style = LedgerType.xs, color = c.fg2, modifier = modifier)
+}
+
 @Composable
 fun PillButton(text: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = com.hotspotledger.app.ui.theme.LocalLedgerColors.current

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -22,11 +24,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hotspotledger.app.ui.components.LedgerTopBar
 import com.hotspotledger.app.ui.components.SegmentRow
 import com.hotspotledger.app.ui.components.BottomTabBar
+import com.hotspotledger.app.ui.components.bottomHairline
+import com.hotspotledger.app.ui.components.topHairline
 import com.hotspotledger.app.ui.icons.LedgerIconPaths
 import com.hotspotledger.app.ui.icons.LineIcon
 import com.hotspotledger.app.ui.nav.AppViewModel
@@ -53,7 +58,8 @@ import com.hotspotledger.app.ui.screens.MorePartnersScreen
 import com.hotspotledger.app.ui.screens.MoreSettingsScreen
 import com.hotspotledger.app.ui.screens.MoreStatementScreen
 import com.hotspotledger.app.ui.screens.ResellerDetailContent
-import com.hotspotledger.app.ui.sheet.AddSheetContent
+import com.hotspotledger.app.ui.sheet.AddSheetFields
+import com.hotspotledger.app.ui.sheet.SheetSaveButton
 import com.hotspotledger.app.ui.sheet.sheetTitle
 import com.hotspotledger.app.ui.theme.LedgerType
 import com.hotspotledger.app.ui.theme.LocalLedgerColors
@@ -243,14 +249,19 @@ fun App(vm: AppViewModel) {
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = c.surface,
             ) {
+                val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * 0.92f
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(18.dp),
+                        .heightIn(max = maxSheetHeight)
+                        .imePadding(),
                 ) {
                     androidx.compose.foundation.layout.Row(
-                        Modifier.fillMaxWidth().padding(bottom = 14.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .bottomHairline(c.borderHairline)
+                            .padding(horizontal = 18.dp)
+                            .padding(top = 18.dp, bottom = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -268,7 +279,26 @@ fun App(vm: AppViewModel) {
                             LineIcon(LedgerIconPaths.close, c.fg2, size = 20.dp, strokeWidth = 2f)
                         }
                     }
-                    AddSheetContent(s, vm, sheet)
+
+                    Column(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .background(c.bgSecondary)
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                    ) {
+                        AddSheetFields(s, vm, sheet)
+                    }
+
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .topHairline(c.borderHairline)
+                            .padding(horizontal = 18.dp)
+                            .padding(top = 12.dp, bottom = 18.dp),
+                    ) {
+                        SheetSaveButton(onClick = { vm.submitSheet(s.packages.firstOrNull()?.id) })
+                    }
                 }
             }
         }
