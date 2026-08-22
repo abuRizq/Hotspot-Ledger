@@ -1,14 +1,12 @@
 package com.hotspotledger.app.data
 
-import kotlinx.coroutines.flow.first
-
 /**
  * Same starter dataset as the design prototype's in-memory mock data
  * (support.js `state.data`), inserted once on first launch so the app
  * isn't empty out of the box.
  */
 suspend fun seedIfEmpty(db: AppDatabase) {
-    if (db.packageDao().observeAll().first().isNotEmpty()) return
+    if (db.packageDao().getAll().isNotEmpty()) return
 
     val packages = listOf(
         PackageEntity("p1", "بطاقة يومية", 5.0, 60.0),

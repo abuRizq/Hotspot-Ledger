@@ -23,7 +23,24 @@ fun isoToDmy(iso: String): String {
 
 fun todayIso(): String = LocalDate.now().format(DateTimeFormatter.ISO_LOCAL_DATE)
 
+/**
+ * Epoch millis at UTC midnight of an ISO date.
+ *
+ * The ordering fallback for rows whose real creation time is unknown — restored backups
+ * written before `createdAt` existed, and rows backfilled by MIGRATION_4_5. Mirrors that
+ * migration's `strftime('%s', date) * 1000` so both paths land on the same value.
+ */
+fun isoDateToEpochMillis(iso: String): Long = try {
+    LocalDate.parse(iso).toEpochDay() * 86_400_000L
+} catch (e: Exception) {
+    0L
+}
+
 fun currentMonthPrefix(): String = todayIso().substring(0, 7)
+
+/** `yyyy-MM` of the month before this one, rolling the year over correctly in December/January. */
+fun previousMonthPrefix(): String =
+    LocalDate.now().minusMonths(1).format(DateTimeFormatter.ofPattern("yyyy-MM"))
 
 private val idChars = "abcdefghijklmnopqrstuvwxyz0123456789"
 

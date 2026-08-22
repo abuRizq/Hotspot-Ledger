@@ -1,24 +1,29 @@
 package com.hotspotledger.app.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,193 +31,383 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.hotspotledger.app.data.PaymentMethodEntity
-import com.hotspotledger.app.ui.icons.LedgerIconPaths
-import com.hotspotledger.app.ui.icons.LineIcon
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.hotspotledger.app.ui.theme.LedgerType
-import com.hotspotledger.app.ui.theme.LocalLedgerColors
-import com.hotspotledger.app.ui.theme.TajawalFontFamily
+import androidx.compose.foundation.text.KeyboardOptions
+import com.composables.icons.lucide.Calendar
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Search
+import com.composables.icons.lucide.X
+import com.hotspotledger.app.R
+import com.hotspotledger.app.data.isoDateToEpochMillis
+import com.hotspotledger.app.data.isoToDmy
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.hotspotledger.app.ui.theme.LocalSpacing
+import com.hotspotledger.app.ui.theme.PillShape
+import java.time.Instant
+import java.time.ZoneOffset
+import com.hotspotledger.app.ui.theme.LocalLedgerAccents
 
-/** Mirrors the prototype's shared `inputStyle` (width:100%, padding:11px 12px, radius:8, border-subtle). */
+/**
+ * The standard text field. Built on [OutlinedTextField] so it inherits Material's focus
+ * handling, error styling and — crucially — the supporting-text slot the old hand-rolled
+ * `BasicTextField` never had, which is why the previous app could not show a validation
+ * message anywhere.
+ */
 @Composable
 fun LedgerTextField(
     value: String,
     onValueChange: (String) -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
-    placeholder: String = "",
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    textAlign: TextAlign = TextAlign.Start,
+    placeholder: String? = null,
+    error: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    singleLine: Boolean = true,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
-    val c = LocalLedgerColors.current
-    var focused by remember { mutableStateOf(false) }
-    val borderColor by animateColorAsState(if (focused) c.accent else c.borderSubtle, label = "fieldBorder")
-    val style = TextStyle(fontFamily = TajawalFontFamily, fontSize = 14.sp, color = c.fg1, textAlign = textAlign)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .background(c.surface, RoundedCornerShape(8.dp))
-            .border(androidx.compose.foundation.BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
-            .padding(horizontal = 12.dp, vertical = 11.dp),
-    ) {
-        BasicTextField(
+    Column(modifier) {
+        OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            textStyle = style,
-            singleLine = true,
-            cursorBrush = SolidColor(c.accent),
-            keyboardOptions = keyboardOptions,
-            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
-            decorationBox = { inner ->
-                Box {
-                    if (value.isEmpty() && placeholder.isNotEmpty()) {
-                        Text(placeholder, style = style.copy(color = c.fg3))
-                    }
-                    inner()
-                }
-            },
+            label = { Text(label) },
+            placeholder = placeholder?.let { { Text(it) } },
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            singleLine = singleLine,
+            trailingIcon = trailingIcon,
+            enabled = enabled,
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
-/**
- * A [LedgerTextField] paired with a horizontally scrollable bar of matching entries from
- * [suggestions] — tapping one fills the field, but typing anything else is always accepted too.
- * Unlike a dropdown, the bar sits inline so only a couple of chips show at once and the rest are
- * a swipe away, instead of covering the field or forcing a choice.
- */
+/** Numeric variant — decimal keypad, and it accepts a leading "-". */
 @Composable
-fun SuggestTextField(
+fun LedgerNumberField(
     value: String,
     onValueChange: (String) -> Unit,
-    suggestions: List<String>,
+    label: String,
     modifier: Modifier = Modifier,
-    placeholder: String = "",
-    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    maxSuggestions: Int = 12,
+    error: String? = null,
+    placeholder: String? = null,
+) = LedgerTextField(
+    value = value,
+    onValueChange = onValueChange,
+    label = label,
+    modifier = modifier,
+    placeholder = placeholder,
+    error = error,
+    keyboardType = KeyboardType.Number,
+)
+
+/**
+ * The search box that drops out of the app bar.
+ *
+ * Distinct from [LedgerTextField] in having no label: the panel only exists while you are
+ * searching, so a floating «بحث» caption above the box would name what is already obvious
+ * and cost a line of a panel that is measured in them.
+ *
+ * The clear button is the reason this is a component rather than a call site. Search is a
+ * filter with no chip of its own — nothing outside this box says the list is narrowed — so
+ * emptying it has to be one tap from inside it.
+ */
+@Composable
+fun LedgerSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
 ) {
-    val c = LocalLedgerColors.current
-    val filtered = remember(value, suggestions) {
-        val matches = if (value.isBlank()) suggestions else suggestions.filter { it.contains(value, ignoreCase = true) && it != value }
-        matches.take(maxSuggestions)
-    }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LedgerTextField(value, onValueChange, placeholder = placeholder, keyboardOptions = keyboardOptions)
-        if (filtered.isNotEmpty()) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                filtered.forEach { s ->
-                    Row(
-                        Modifier
-                            .background(c.bgTertiary, RoundedCornerShape(50))
-                            .clickable { onValueChange(s) }
-                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                    ) {
-                        Text(s, style = LedgerType.sm, color = c.fg2, fontWeight = FontWeight.SemiBold)
-                    }
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder) },
+        singleLine = true,
+        shape = MaterialTheme.shapes.small,
+        leadingIcon = {
+            Icon(
+                imageVector = Lucide.Search,
+                // The placeholder already says what the box is for; announcing the glyph
+                // as well would make TalkBack read the field's purpose twice.
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+        trailingIcon = {
+            if (value.isNotEmpty()) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(
+                        imageVector = Lucide.X,
+                        contentDescription = stringResource(R.string.cd_clear_search),
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
-        }
-    }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
-/** Mirrors the prototype's <select>: a bordered field that opens a dropdown of plain-string options. */
+/**
+ * The one chip.
+ *
+ * The design system has a single chip class and it is fully rounded — `--radius-pill`.
+ * Material's is `shapes.small`, so every chip in the app was rendering at the 10dp card
+ * radius instead, and there is no theme slot to correct that in: `shapes.small` is also the
+ * text fields' and the buttons' radius, so moving it would round those to capsules too.
+ *
+ * Hence a component rather than a token. Fourteen call sites each passing `shape =
+ * PillShape` is fourteen chances for the fifteenth to forget, which is the same reason
+ * [LedgerTextButton] exists.
+ *
+ * Everything else already resolves correctly through the colour scheme: a selected chip
+ * fills with ink and knocks its label out of it (`secondaryContainer`), an unselected one is
+ * transparent behind a hairline (`outline`) with muted lettering. The label takes the chip's
+ * own type slot — do not hand it a smaller one, since a chip that letters itself differently
+ * from its neighbours is the thing this is here to prevent.
+ *
+ * @param leadingIconDescription usually null: a glyph beside a label that already says the
+ *   same thing is decoration, and naming it makes a screen reader say it twice.
+ */
 @Composable
-fun SelectField(
-    selected: String?,
-    placeholder: String,
-    options: List<String>,
-    onSelect: (String) -> Unit,
+fun LedgerFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
+    leadingIconDescription: String? = null,
 ) {
-    val c = LocalLedgerColors.current
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        modifier = modifier,
+        enabled = enabled,
+        leadingIcon = leadingIcon?.let {
+            {
+                Icon(
+                    imageVector = it,
+                    contentDescription = leadingIconDescription,
+                    modifier = Modifier.size(FilterChipDefaults.IconSize),
+                )
+            }
+        },
+        shape = PillShape,
+    )
+}
+
+/**
+ * A dropdown keyed by **identity**, not display text.
+ *
+ * The old `SelectField` passed the selected *name* back to the caller, so two packages
+ * sharing a name were indistinguishable and the wrong row could be picked. Here the caller
+ * receives the item itself.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> LedgerSelectField(
+    selected: T?,
+    options: List<T>,
+    label: String,
+    itemLabel: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    error: String? = null,
+) {
     var expanded by remember { mutableStateOf(false) }
-    val borderColor by animateColorAsState(if (expanded) c.accent else c.borderSubtle, label = "selectBorder")
-    val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "chevronRotation")
-    Box(modifier.fillMaxWidth()) {
-        Row(
-            Modifier
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = modifier,
+    ) {
+        OutlinedTextField(
+            value = selected?.let(itemLabel) ?: "",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            placeholder = placeholder?.let { { Text(it) } },
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier
                 .fillMaxWidth()
-                .background(c.surface, RoundedCornerShape(8.dp))
-                .border(androidx.compose.foundation.BorderStroke(1.dp, borderColor), RoundedCornerShape(8.dp))
-                .clickable { expanded = true }
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                selected ?: placeholder,
-                fontFamily = TajawalFontFamily,
-                fontSize = 14.sp,
-                color = if (selected == null) c.fg3 else c.fg1,
-            )
-            LineIcon(LedgerIconPaths.chevronDown, c.fg3, size = 14.dp, strokeWidth = 2f, modifier = Modifier.rotate(chevronRotation))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { opt ->
-                val isSelected = opt == selected
+                .menuAnchor(androidx.compose.material3.MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                val isSelected = option == selected
                 DropdownMenuItem(
-                    text = {
-                        Text(
-                            opt,
-                            fontFamily = TajawalFontFamily,
-                            fontSize = 14.sp,
-                            color = if (isSelected) c.accent else c.fg1,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        )
+                    text = { Text(itemLabel(option)) },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
                     },
                     trailingIcon = if (isSelected) {
-                        { LineIcon(LedgerIconPaths.check, c.accent, size = 16.dp, strokeWidth = 2.2f) }
-                    } else null,
-                    onClick = { onSelect(opt); expanded = false },
+                        {
+                            Icon(
+                                imageVector = Lucide.Check,
+                                contentDescription = null,
+                                tint = LocalLedgerAccents.current.brandText,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else {
+                        null
+                    },
                 )
             }
         }
     }
 }
 
-/** Shared "طريقة الدفع" method picker used across the add/edit sheets. */
+/**
+ * A text field with inline suggestions — counterparties, vendors, asset categories.
+ * Suggestions are substring matches over values already in the ledger, which is how the
+ * app avoids a typo silently creating a second party.
+ */
 @Composable
-fun PaymentMethodSelectField(
-    methods: List<PaymentMethodEntity>,
-    selectedId: String?,
-    onSelect: (String) -> Unit,
+fun SuggestTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    suggestions: List<String>,
     modifier: Modifier = Modifier,
-    placeholder: String = "طريقة الدفع",
+    error: String? = null,
+    maxSuggestions: Int = 8,
 ) {
-    SelectField(
-        selected = methods.firstOrNull { it.id == selectedId }?.name,
-        placeholder = placeholder,
-        options = methods.map { it.name },
-        onSelect = { name -> methods.firstOrNull { it.name == name }?.let { onSelect(it.id) } },
-        modifier = modifier,
-    )
+    val spacing = LocalSpacing.current
+    val matches = remember(value, suggestions) {
+        if (value.isBlank()) {
+            emptyList()
+        } else {
+            suggestions.filter { it.contains(value, ignoreCase = true) && it != value }
+                .take(maxSuggestions)
+        }
+    }
+
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        LedgerTextField(
+            value = value,
+            onValueChange = onValueChange,
+            label = label,
+            error = error,
+        )
+        if (matches.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+            ) {
+                matches.forEach { suggestion ->
+                    LedgerFilterChip(
+                        selected = false,
+                        onClick = { onValueChange(suggestion) },
+                        label = suggestion,
+                    )
+                }
+            }
+        }
+    }
 }
 
-fun Modifier.dashedBorder(color: Color, radius: Dp, strokeWidth: Dp = 2.dp): Modifier = drawBehind {
-    val stroke = Stroke(
-        width = strokeWidth.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f),
-    )
-    drawRoundRect(
-        color = color,
-        size = Size(size.width, size.height),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius.toPx(), radius.toPx()),
-        style = stroke,
-    )
+/**
+ * An ISO (`yyyy-MM-dd`) date field backed by the Material date picker.
+ *
+ * The old app shipped free-text date entry with no parsing and no picker — listed as a
+ * known gap in the README — so an unparseable string could be written straight to the DB.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LedgerDateField(
+    isoValue: String,
+    onIsoChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+) {
+    var showPicker by remember { mutableStateOf(false) }
+
+    Box(modifier) {
+        OutlinedTextField(
+            value = if (isoValue.isBlank()) "" else isoToDmy(isoValue),
+            onValueChange = {},
+            readOnly = true,
+            enabled = false,
+            label = { Text(label) },
+            isError = error != null,
+            supportingText = error?.let { { Text(it) } },
+            trailingIcon = {
+                IconButton(onClick = { showPicker = true }) {
+                    Icon(
+                        imageVector = Lucide.Calendar,
+                        contentDescription = stringResource(R.string.field_date),
+                    )
+                }
+            },
+            shape = MaterialTheme.shapes.small,
+            colors = disabledLooksEnabled(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // The field itself is a button: tapping anywhere opens the picker.
+        Box(
+            Modifier
+                .matchParentSize()
+                .padding(end = 48.dp)
+                .clickable { showPicker = true },
+        )
+    }
+
+    if (showPicker) {
+        val initialMillis = remember(isoValue) {
+            isoDateToEpochMillis(isoValue).takeIf { it > 0L }
+                ?: System.currentTimeMillis()
+        }
+        val state = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
+        DatePickerDialog(
+            onDismissRequest = { showPicker = false },
+            confirmButton = {
+                LedgerTextButton(onClick = {
+                    state.selectedDateMillis?.let { millis ->
+                        val iso = Instant.ofEpochMilli(millis)
+                            .atZone(ZoneOffset.UTC)
+                            .toLocalDate()
+                            .toString()
+                        onIsoChange(iso)
+                    }
+                    showPicker = false
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = {
+                LedgerTextButton(onClick = { showPicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        ) {
+            DatePicker(state = state)
+        }
+    }
 }
+
+/** Keeps a read-only field looking active rather than greyed out. */
+@Composable
+private fun disabledLooksEnabled() = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+    disabledTextColor = MaterialTheme.colorScheme.onSurface,
+    disabledBorderColor = MaterialTheme.colorScheme.outline,
+    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+

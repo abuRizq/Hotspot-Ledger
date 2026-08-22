@@ -53,8 +53,11 @@ data class ExpenseRow(
     val id: String,
     val date: String,
     val dmy: String,
+    /** The legacy waterfall bucket, "network" or "personal". */
     val category: String,
+    /** The user-facing category name, falling back to the bucket's label for un-migrated rows. */
     val categoryLabel: String,
+    val categoryId: String?,
     val desc: String,
     val amount: Double,
     val counterparty: String,
@@ -136,6 +139,7 @@ data class StatementResult(
  */
 data class LedgerState(
     val currency: String,
+    val categories: List<CategoryEntity>,
     val packages: List<PackageEntity>,
     val resellers: List<ResellerEntity>,
     val resellerOverrides: Map<String, List<ResellerOverrideRow>>,
@@ -197,9 +201,6 @@ data class LedgerState(
         if (override != null) return override.pct
         return resellers.firstOrNull { it.id == resellerId }?.pct ?: 0.0
     }
-
-    fun txForFilter(monthOnly: Boolean): List<CardTxRow> =
-        if (!monthOnly) allTx else allTx.filter { it.date.startsWith(currentMonthPrefix()) }
 
     fun statementFor(counterparty: String?): StatementResult {
         if (counterparty.isNullOrEmpty()) return StatementResult(emptyList(), 0.0, 0.0, 0.0)

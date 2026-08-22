@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The launch window, before Compose takes over. These must track the theme's page
+      colour or a cold start flashes the old surface for a frame: paper-100 light,
+      the ink ground dark. values-night/colors.xml overrides both.
+    -->
+    <color name="window_background">#FFF5F3EF</color>
+    <color name="splash_background">#FFF5F3EF</color>
+</resources>

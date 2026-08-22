@@ -1,3 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">دفتر الشبكة</string>
+
+    <!-- ============================ Navigation ============================ -->
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_activity">الحركات</string>
+    <string name="nav_cards">البطاقات</string>
+    <string name="nav_money">المال</string>
+    <string name="nav_more">المزيد</string>
+
+    <string name="title_home">دفتر الشبكة</string>
+    <string name="title_activity">كل الحركات</string>
+    <string name="title_reports">التقارير</string>
+    <string name="title_packages">الباقات</string>
+    <string name="title_resellers">الموزعون</string>
+    <string name="title_networks">الشبكات</string>
+    <string name="title_expenses">المصاريف</string>
+    <string name="title_purchases">المشتريات</string>
+    <string name="title_assets">الأصول</string>
+    <string name="title_asset_sales">مبيعات الأصول</string>
+    <string name="title_debts">الديون</string>
+    <string name="title_methods">طرق الدفع</string>
+    <string name="title_accounts">الحسابات الافتراضية</string>
+    <string name="title_partners">الشركاء</string>
+    <string name="title_statement">كشف حساب الأطراف</string>
+    <string name="title_bank_import">استيراد كشف بنكي</string>
+    <string name="title_settings">الإعدادات</string>
+    <string name="title_categories">التصنيفات</string>
+    <string name="title_network_report">أرباح الشبكات</string>
+
+    <!-- ============================ Common actions ============================ -->
+    <string name="action_save">حفظ</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_edit">تعديل</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_view_all">عرض الكل</string>
+    <string name="action_settle">تسوية</string>
+    <string name="action_sell">بيع</string>
+    <string name="action_clear_filters">مسح كل عوامل التصفية</string>
+    <string name="action_retry">إعادة المحاولة</string>
+    <string name="action_choose_file">اختيار ملف</string>
+
+    <!-- ============================ Money labels ============================ -->
+    <string name="label_overall_balance">الرصيد الفعلي</string>
+    <string name="label_network_profit">ربح الشبكة</string>
+    <string name="label_base_profit">الربح الأساسي</string>
+    <string name="label_total_revenue">إجمالي الإيرادات</string>
+    <string name="label_provider_cost">تكلفة المزود</string>
+    <string name="label_month_revenue">إيرادات الشهر</string>
+    <string name="label_partner_shares">حصص الشركاء</string>
+    <string name="label_network_expenses">مصاريف الشبكة</string>
+    <string name="label_personal_expenses">المصاريف الشخصية</string>
+    <string name="label_assets_value">قيمة الأصول</string>
+    <string name="label_owed_to_us">مستحقة لنا</string>
+    <string name="label_owed_by_us">مستحقة علينا</string>
+    <string name="label_allocated">مخصص</string>
+    <string name="label_unallocated">غير مخصص</string>
+    <string name="label_received">مستلمة</string>
+    <string name="label_distributed">موزعة</string>
+    <string name="label_remaining">متبقية</string>
+    <string name="label_incoming">وارد</string>
+    <string name="label_outgoing">صادر</string>
+    <string name="label_debt_balance">رصيد الدين</string>
+    <string name="label_total_earned">إجمالي المكتسب حتى الآن</string>
+    <string name="label_recent_activity">أحدث الحركات</string>
+    <string name="label_breakdown">تفصيل الأرباح</string>
+    <string name="label_throughput">حركة الأموال</string>
+
+    <!-- ============================ Periods ============================ -->
+    <string name="period_this_month">هذا الشهر</string>
+    <string name="period_last_month">الشهر الماضي</string>
+    <string name="period_this_year">هذه السنة</string>
+    <string name="period_all_time">كل الفترات</string>
+    <string name="period_custom">فترة مخصصة</string>
+
+    <!-- ============================ Day headings ============================ -->
+    <string name="day_today">اليوم</string>
+    <string name="day_yesterday">أمس</string>
+    <!-- Weekday name followed by the date, e.g. "الأربعاء 19/08/2026". -->
+    <string name="day_weekday_date">%1$s %2$s</string>
+    <!-- Monday first, matching java.time's ISO numbering: DayLabel.Weekday indexes this directly. -->
+    <string-array name="weekday_names">
+        <item>الاثنين</item>
+        <item>الثلاثاء</item>
+        <item>الأربعاء</item>
+        <item>الخميس</item>
+        <item>الجمعة</item>
+        <item>السبت</item>
+        <item>الأحد</item>
+    </string-array>
+
+    <!-- ============================ Register / activity ============================ -->
+    <string name="register_search_hint">ابحث في الحركات…</string>
+    <string name="register_sort">ترتيب</string>
+    <string name="register_all_sources">الكل</string>
+    <string name="register_sources">المصادر</string>
+    <string name="register_period">الفترة</string>
+    <string name="register_advanced">تصفية متقدمة</string>
+    <plurals name="register_count">
+        <item quantity="zero">لا توجد حركات</item>
+        <item quantity="one">حركة واحدة</item>
+        <item quantity="two">حركتان</item>
+        <item quantity="few">%d حركات</item>
+        <item quantity="many">%d حركة</item>
+        <item quantity="other">%d حركة</item>
+    </plurals>
+    <string name="sort_date_desc">الأحدث أولاً</string>
+    <string name="sort_date_asc">الأقدم أولاً</string>
+    <string name="sort_amount_desc">الأكبر مبلغاً</string>
+    <string name="sort_amount_asc">الأصغر مبلغاً</string>
+    <string name="sort_counterparty">حسب الطرف</string>
+    <string name="sort_category">حسب التصنيف</string>
+    <string name="filter_amount_min">أقل مبلغ</string>
+    <string name="filter_amount_max">أكبر مبلغ</string>
+    <string name="filter_categories">التصنيفات</string>
+    <string name="filter_counterparties">الأطراف</string>
+
+    <!-- Transaction sources -->
+    <string name="source_card">البطاقات</string>
+    <string name="source_expense">مصروف</string>
+    <string name="source_purchase">مشترى</string>
+    <string name="source_asset_sale">بيع أصل</string>
+    <string name="source_debt">دين</string>
+    <string name="source_bank">بنك</string>
+
+    <!-- ============================ Card transactions ============================ -->
+    <string name="tx_type">نوع الحركة</string>
+    <string name="tx_receive">استلام من المزود</string>
+    <string name="tx_resell">تسليم لموزع</string>
+    <string name="tx_direct">بيع مباشر</string>
+    <string name="tx_return">إرجاع من موزع</string>
+    <string name="tx_expected_cost">التكلفة المتوقعة</string>
+    <string name="tx_expected_revenue">الإيراد المتوقع</string>
+    <string name="tx_refund_amount">المبلغ المسترجَع</string>
+    <string name="tx_reseller_details">تفاصيل موزع الحركة</string>
+
+    <!-- ============================ Forms ============================ -->
+    <string name="field_date">التاريخ</string>
+    <string name="field_amount">المبلغ</string>
+    <string name="field_quantity">الكمية</string>
+    <string name="field_description">الوصف</string>
+    <string name="field_name">الاسم</string>
+    <string name="field_phone">رقم الهاتف</string>
+    <string name="field_note">ملاحظة</string>
+    <string name="field_counterparty">الطرف المقابل</string>
+    <string name="field_counterparty_optional">الطرف المقابل (اختياري)</string>
+    <string name="field_vendor">المورد</string>
+    <string name="field_buyer">المشتري</string>
+    <string name="field_category">التصنيف</string>
+    <string name="field_payment_method">طريقة الدفع</string>
+    <string name="field_payment_method_optional">طريقة الدفع (اختياري)</string>
+    <string name="field_package">الباقة</string>
+    <string name="field_reseller">الموزع</string>
+    <string name="field_network">الشبكة</string>
+    <string name="field_network_optional">الشبكة (اختياري)</string>
+    <string name="field_unit_price">سعر الوحدة</string>
+    <string name="field_card_price">سعر البيع للبطاقة</string>
+    <string name="field_provider_pct">نسبة تكلفة المزود %</string>
+    <string name="field_commission_pct">نسبة العمولة %</string>
+    <string name="field_default_commission_pct">نسبة العمولة الافتراضية %</string>
+    <string name="field_partner_pct">نسبة الحصة من الربح الأساسي %</string>
+    <string name="field_asset_category">فئة الأصل</string>
+    <string name="field_qty_to_assets">الكمية (تُضاف للأصول)</string>
+    <string name="field_qty_sold">الكمية المباعة</string>
+    <string name="field_sale_price_total">سعر البيع (إجمالي)</string>
+    <string name="field_currency_symbol">رمز العملة</string>
+    <string name="field_to_account">إلى حساب…</string>
+
+    <string name="select_package">اختر باقة…</string>
+    <string name="select_reseller">اختر موزعاً…</string>
+    <string name="select_counterparty">اختر طرفاً…</string>
+    <string name="select_category">اختر تصنيفاً…</string>
+
+    <!-- Payment state -->
+    <string name="paid_upfront">دفع مقدم</string>
+    <string name="paid_on_credit">بالدين</string>
+    <string name="paid_yes">تم الدفع</string>
+    <string name="paid_debt">دين</string>
+
+    <!-- Partner profit basis -->
+    <string name="basis_scope">نطاق الشبكة</string>
+    <string name="basis_all_networks">كل الشبكات</string>
+    <string name="basis_specific_networks">شبكات محددة</string>
+    <string name="basis_title">أساس احتساب الحصة</string>
+    <string name="basis_gross">من السعر الإجمالي</string>
+    <string name="basis_post_provider">بعد خصم المزود</string>
+    <string name="basis_post_distributor">بعد خصم المزود والموزع</string>
+    <string name="basis_post_expenses">بعد خصم المصاريف</string>
+    <string name="basis_full">شريك كامل (+ المشتريات، وحصة من بيع الأصول)</string>
+    <string name="no_networks_selected">لا توجد شبكات محددة</string>
+
+    <!-- Debts -->
+    <string name="debt_direction">اتجاه الدين</string>
+    <string name="debt_to_us">مستحقة لنا</string>
+    <string name="debt_by_us">مستحقة علينا</string>
+    <string name="debt_increase">زيادة</string>
+    <string name="debt_settle">تسوية دين</string>
+
+    <!-- Payment method kinds -->
+    <string name="method_cash">نقدي</string>
+    <string name="method_electronic">إلكتروني</string>
+
+    <!-- Virtual account moves -->
+    <string name="va_allocate">تخصيص</string>
+    <string name="va_return">إرجاع</string>
+    <string name="va_transfer">تحويل</string>
+
+    <!-- ============================ Sheet titles ============================ -->
+    <string name="sheet_card_tx_new">حركة بطاقات جديدة</string>
+    <string name="sheet_package_new">باقة جديدة</string>
+    <string name="sheet_package_edit">تعديل باقة</string>
+    <string name="sheet_network_new">شبكة جديدة</string>
+    <string name="sheet_network_edit">تعديل شبكة</string>
+    <string name="sheet_reseller_new">موزع جديد</string>
+    <string name="sheet_reseller_edit">تعديل موزع</string>
+    <string name="sheet_partner_new">شريك جديد</string>
+    <string name="sheet_partner_edit">تعديل شريك</string>
+    <string name="sheet_expense_new">مصروف جديد</string>
+    <string name="sheet_expense_edit">تعديل مصروف</string>
+    <string name="sheet_purchase_new">مشترى جديد</string>
+    <string name="sheet_purchase_edit">تعديل مشترى</string>
+    <string name="sheet_asset_new">أصل جديد</string>
+    <string name="sheet_asset_edit">تعديل أصل</string>
+    <string name="sheet_asset_sale">بيع أصل</string>
+    <string name="sheet_debt_new">حركة دين</string>
+    <string name="sheet_debt_edit">تعديل حركة دين</string>
+    <string name="sheet_method_new">طريقة دفع جديدة</string>
+    <string name="sheet_method_edit">تعديل طريقة دفع</string>
+    <string name="sheet_account_new">حساب افتراضي جديد</string>
+    <string name="sheet_account_edit">تعديل حساب افتراضي</string>
+    <string name="sheet_account_move">حركة على الحساب</string>
+    <string name="sheet_override_new">نسبة عمولة جديدة</string>
+    <string name="sheet_override_edit">تعديل نسبة العمولة</string>
+    <string name="sheet_category_new">تصنيف جديد</string>
+    <string name="sheet_category_edit">تعديل تصنيف</string>
+
+    <!-- ============================ Validation ============================ -->
+    <string name="error_required">هذا الحقل مطلوب</string>
+    <string name="error_invalid_number">أدخل رقماً صحيحاً</string>
+    <string name="error_must_be_positive">يجب أن يكون أكبر من صفر</string>
+    <string name="error_pct_range">النسبة يجب أن تكون بين 0 و 100</string>
+    <string name="error_invalid_date">التاريخ غير صالح</string>
+    <string name="error_select_option">اختر من القائمة</string>
+    <string name="error_qty_exceeds_stock">الكمية أكبر من المتوفر (%1$d)</string>
+
+    <!-- ============================ Toasts ============================ -->
+    <string name="toast_saved">تم الحفظ</string>
+    <string name="toast_deleted">تم الحذف</string>
+    <string name="toast_backup_saved">تم حفظ النسخة الاحتياطية</string>
+    <string name="toast_backup_imported">تم استيراد النسخة الاحتياطية</string>
+    <string name="toast_backup_too_new">النسخة الاحتياطية أحدث من التطبيق — حدّث التطبيق أولاً</string>
+    <string name="toast_backup_import_failed">فشل الاستيراد — تأكد من اختيار ملف نسخة احتياطية صالح</string>
+    <string name="toast_backup_export_failed">تعذّر حفظ النسخة الاحتياطية</string>
+    <string name="toast_save_failed">تعذّر الحفظ — حاول مرة أخرى</string>
+    <string name="toast_delete_failed">تعذّر الحذف — حاول مرة أخرى</string>
+
+    <!-- ============================ Empty states ============================ -->
+    <string name="empty_activity_title">لا توجد حركات بعد</string>
+    <string name="empty_activity_body">كل عملية تسجّلها ستظهر هنا.</string>
+    <string name="empty_no_match_title">لا توجد حركات مطابقة</string>
+    <string name="empty_no_match_body">جرّب تغيير عوامل التصفية أو كلمة البحث.</string>
+    <string name="empty_packages_title">لا توجد باقات</string>
+    <string name="empty_packages_body">أضف الباقات التي تبيعها لتبدأ تسجيل الحركات.</string>
+    <string name="empty_resellers_title">لا يوجد موزعون</string>
+    <string name="empty_resellers_body">أضف الموزعين الذين يبيعون بطاقاتك.</string>
+    <string name="empty_networks_title">لا توجد شبكات</string>
+    <string name="empty_networks_body">الشبكات تساعدك على معرفة ربح كل موقع على حدة.</string>
+    <string name="empty_expenses_title">لا توجد مصاريف</string>
+    <string name="empty_expenses_body">سجّل مصاريف التشغيل والمصاريف الشخصية هنا.</string>
+    <string name="empty_purchases_title">لا توجد مشتريات</string>
+    <string name="empty_purchases_body">كل مشترى يضيف أصلاً جديداً تلقائياً.</string>
+    <string name="empty_assets_title">لا توجد أصول</string>
+    <string name="empty_assets_body">المعدات التي تشتريها تظهر هنا.</string>
+    <string name="empty_asset_sales_title">لا توجد مبيعات أصول</string>
+    <string name="empty_asset_sales_body">عندما تبيع أصلاً ستجد تفاصيل البيع هنا.</string>
+    <string name="empty_debts_title">لا توجد ديون</string>
+    <string name="empty_debts_body">الديون تُسجّل تلقائياً عند البيع أو الشراء بالدين.</string>
+    <string name="empty_methods_title">لا توجد طرق دفع</string>
+    <string name="empty_methods_body">أضف النقد والمحافظ والبنوك التي تستخدمها.</string>
+    <string name="empty_accounts_title">لا توجد حسابات افتراضية</string>
+    <string name="empty_accounts_body">خصّص جزءاً من رصيدك لأهداف محددة.</string>
+    <string name="empty_partners_title">لا يوجد شركاء</string>
+    <string name="empty_partners_body">أضف الشركاء وحدد نسبة كل واحد من الربح.</string>
+    <string name="empty_overrides">لا يوجد استثناءات — يُطبق المعدل الافتراضي على كل الباقات</string>
+    <string name="empty_statement_title">اختر طرفاً</string>
+    <string name="empty_statement_body">اختر طرفاً لعرض كل حركاته في مكان واحد.</string>
+    <string name="empty_categories_title">لا توجد تصنيفات</string>
+    <string name="empty_categories_body">التصنيفات تنظّم مصاريفك ومشترياتك.</string>
+    <string name="empty_bank_title">لا توجد حركات بنكية</string>
+    <string name="empty_bank_body">استورد كشف حسابك لمطابقته مع سجلاتك.</string>
+    <string name="empty_reports_title">لا توجد بيانات لهذه الفترة</string>
+    <string name="empty_reports_body">جرّب فترة أخرى أو سجّل حركات جديدة.</string>
+
+    <!-- ============================ Error state ============================ -->
+    <string name="error_title">حدث خطأ</string>
+    <string name="error_body">تعذّر تحميل البيانات. حاول مرة أخرى.</string>
+    <string name="loading">جارٍ التحميل…</string>
+
+    <!-- ============================ Onboarding ============================ -->
+    <string name="onboarding_title">أهلاً بك في دفتر الشبكة</string>
+    <string name="onboarding_body">سجّل بطاقاتك ومصاريفك وأرباحك في مكان واحد — كل شيء محفوظ على جهازك وحده.</string>
+    <string name="onboarding_add_package">ابدأ بإضافة باقة</string>
+    <string name="onboarding_sample_data">تحميل بيانات تجريبية</string>
+    <string name="onboarding_restore">استعادة نسخة احتياطية</string>
+    <string name="onboarding_sample_loaded">تم تحميل البيانات التجريبية</string>
+
+    <!-- ============================ Settings / more ============================ -->
+    <string name="settings_currency">رمز العملة</string>
+    <string name="settings_backup">نسخة احتياطية</string>
+    <string name="settings_backup_body">احفظ نسخة من كل بياناتك في ملف تختاره، أو استعد بياناتك من نسخة محفوظة مسبقاً.</string>
+    <string name="settings_export">تصدير نسخة احتياطية</string>
+    <string name="settings_import">استيراد نسخة احتياطية</string>
+    <string name="settings_privacy">الخصوصية</string>
+    <string name="settings_privacy_body">كل بياناتك محفوظة محلياً على جهازك فقط. لا يتم إرسال أي شيء لأي طرف خارجي.</string>
+    <string name="bank_upload_hint">ارفع كشف حساب Excel / CSV / PDF</string>
+    <string name="bank_convert_to_expense">تحويل لمصروف</string>
+    <string name="bank_duplicates">%d حركة مكررة</string>
+    <string name="partner_active">نشط</string>
+    <string name="partner_inactive">غير نشط</string>
+    <string name="partner_pct_warning">مجموع نسب الشركاء يتجاوز 100%</string>
+    <string name="category_archived">مؤرشف</string>
+    <string name="action_archive">أرشفة</string>
+    <string name="action_unarchive">إلغاء الأرشفة</string>
+
+    <!-- ============================ Content descriptions (a11y) ============================ -->
+    <string name="cd_add">إضافة عنصر جديد</string>
+    <string name="cd_edit_item">تعديل %1$s</string>
+    <string name="cd_delete_item">حذف %1$s</string>
+    <string name="cd_open_item">فتح %1$s</string>
+    <string name="cd_navigate_back">الرجوع للشاشة السابقة</string>
+    <string name="cd_close_sheet">إغلاق النموذج</string>
+    <string name="cd_search">البحث في الحركات</string>
+    <string name="cd_sort">تغيير الترتيب</string>
+    <string name="cd_filter">تصفية النتائج</string>
+    <string name="cd_clear_search">مسح كلمة البحث</string>
+    <string name="cd_expand">توسيع</string>
+    <string name="cd_collapse">طي</string>
+    <string name="cd_amount_revenue">إيراد %1$s</string>
+    <string name="cd_amount_cost">مصروف %1$s</string>
+
+    <!-- ============================ Units ============================ -->
+    <plurals name="unit_cards">
+        <item quantity="zero">لا بطاقات</item>
+        <item quantity="one">بطاقة واحدة</item>
+        <item quantity="two">بطاقتان</item>
+        <item quantity="few">%d بطاقات</item>
+        <item quantity="many">%d بطاقة</item>
+        <item quantity="other">%d بطاقة</item>
+    </plurals>
+    <plurals name="unit_packages">
+        <item quantity="zero">لا باقات</item>
+        <item quantity="one">باقة واحدة</item>
+        <item quantity="two">باقتان</item>
+        <item quantity="few">%d باقات</item>
+        <item quantity="many">%d باقة</item>
+        <item quantity="other">%d باقة</item>
+    </plurals>
+    <string name="qty_times_price">%1$s × %2$s</string>
+    <string name="dot_separator">%1$s · %2$s</string>
 </resources>

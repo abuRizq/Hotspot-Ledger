@@ -1,274 +1,287 @@
 package com.hotspotledger.app.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.hotspotledger.app.data.todayIso
-import com.hotspotledger.app.data.BankRow
+import androidx.compose.ui.res.stringResource
+import com.composables.icons.lucide.ChevronLeft
+import com.composables.icons.lucide.Lucide
+import com.hotspotledger.app.R
+import com.hotspotledger.app.data.CategoryEntity
 import com.hotspotledger.app.data.LedgerState
-import com.hotspotledger.app.data.StatementSource
-import com.hotspotledger.app.data.formatAmount
+import com.hotspotledger.app.data.PartnerRow
+import com.hotspotledger.app.data.VirtualAccountEntity
 import com.hotspotledger.app.ui.components.AmountText
-import com.hotspotledger.app.ui.components.ClickableRow
+import com.hotspotledger.app.ui.components.DateText
+import com.hotspotledger.app.ui.components.EmptyState
+import com.hotspotledger.app.ui.components.LedgerCard
+import com.hotspotledger.app.ui.components.LedgerFilterChip
+import com.hotspotledger.app.ui.components.LedgerSelectField
 import com.hotspotledger.app.ui.components.LedgerTextField
-import com.hotspotledger.app.ui.components.Ltr
+import com.hotspotledger.app.ui.components.PercentText
 import com.hotspotledger.app.ui.components.RowActions
-import com.hotspotledger.app.ui.components.RowCard
-import com.hotspotledger.app.ui.components.SectionCard
-import com.hotspotledger.app.ui.components.SelectField
-import com.hotspotledger.app.ui.components.dashedBorder
-import com.hotspotledger.app.ui.components.toColor
-import com.hotspotledger.app.ui.icons.LedgerIconPaths
-import com.hotspotledger.app.ui.icons.LineIcon
-import com.hotspotledger.app.ui.nav.AppViewModel
-import com.hotspotledger.app.ui.nav.MoreScreen
-import com.hotspotledger.app.ui.nav.Tab
-import com.hotspotledger.app.ui.theme.LedgerRadius
-import com.hotspotledger.app.ui.theme.LedgerType
-import com.hotspotledger.app.ui.theme.LocalLedgerColors
+import com.hotspotledger.app.ui.components.SectionLabel
+import com.hotspotledger.app.ui.components.StatusPill
+import com.hotspotledger.app.ui.components.StatTile
+import com.hotspotledger.app.ui.components.SummaryRow
+import com.hotspotledger.app.ui.theme.LocalSpacing
+import com.hotspotledger.app.ui.theme.MoneyTone
+import com.hotspotledger.app.ui.theme.PillShape
+import com.hotspotledger.app.ui.theme.toTone
 
-private data class MoreMenuItem(val label: String, val onClick: AppViewModel.() -> Unit)
-
-private val moreMenuItems = listOf(
-    MoreMenuItem("الشركاء") { moreScreen = MoreScreen.PARTNERS },
-    MoreMenuItem("كشف حساب الأطراف") { moreScreen = MoreScreen.STATEMENT },
-    MoreMenuItem("استيراد كشف بنكي") { moreScreen = MoreScreen.BANK_IMPORT },
-    MoreMenuItem("طرق الدفع") { tab = Tab.MONEY; moneySeg = com.hotspotledger.app.ui.nav.MoneySeg.METHODS },
-    MoreMenuItem("الإعدادات") { moreScreen = MoreScreen.SETTINGS },
-)
+/** One entry in the More menu. */
+data class MoreMenuEntry(val titleRes: Int, val onClick: () -> Unit)
 
 @Composable
-fun MoreMenuScreen(vm: AppViewModel) {
-    val c = LocalLedgerColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        moreMenuItems.forEach { item ->
-            ClickableRow(onClick = { item.onClick(vm) }) {
-                Text(item.label, style = LedgerType.base, fontWeight = FontWeight.SemiBold, color = c.fg1)
-                LineIcon(LedgerIconPaths.chevron, c.fg3, size = 16.dp, strokeWidth = 2f)
-            }
-        }
-    }
-}
-
-@Composable
-fun MorePartnersScreen(state: LedgerState, vm: AppViewModel) {
-    val c = LocalLedgerColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (state.partnerPctTotal > 100) {
-            Text(
-                "مجموع نسب الشركاء يتجاوز 100% (${state.partnerPctTotal.toInt()}%)",
-                fontSize = 11.sp,
-                color = c.warningFg,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(c.warningSoft, RoundedCornerShape(LedgerRadius.md.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            )
-        }
-        state.partnerRows.forEach { p ->
-            SectionCard {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
-                    Column {
-                        Text(
-                            p.name, style = LedgerType.base, fontWeight = FontWeight.Bold,
-                            color = if (p.active) c.fg1 else c.fg3,
-                        )
-                        Text(
-                            "${p.networkLabel} · ${p.profitBasisLabel}",
-                            fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp),
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            Modifier
-                                .clickable { vm.togglePartnerActive(p.id) }
-                                .background(if (p.active) c.successSoft else c.bgTertiary, RoundedCornerShape(50))
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            Text(
-                                if (p.active) "نشط" else "غير نشط",
-                                fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                                color = if (p.active) c.successFg else c.fg3,
-                            )
-                        }
-                        Ltr { Text("${p.pct.toInt()}%", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.accent) }
-                        RowActions(
-                            onEdit = { state.partners.firstOrNull { it.id == p.id }?.let { vm.openEditPartner(it) } },
-                            onDelete = { vm.deletePartner(p.id) },
-                        )
-                    }
-                }
-                Text("إجمالي المكتسب حتى الآن", fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(top = 6.dp))
-                AmountText(p.earned, state.currency, if (p.active) c.fg1 else c.fg3, LedgerType.md, fontWeight = FontWeight.Bold)
-            }
-        }
-    }
-}
-
-@Composable
-fun MoreStatementScreen(state: LedgerState, vm: AppViewModel) {
-    val c = LocalLedgerColors.current
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SelectField(
-            selected = vm.statementCp,
-            placeholder = "اختر طرفاً…",
-            options = state.counterpartyList,
-            onSelect = { vm.statementCp = it },
-        )
-        val cp = vm.statementCp
-        if (!cp.isNullOrEmpty()) {
-            val result = state.statementFor(cp)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatementTile(Modifier.weight(1f), "وارد", result.inTotal, state.currency, c.successSoft, c.successFg)
-                StatementTile(Modifier.weight(1f), "صادر", result.outTotal, state.currency, c.dangerSoft, c.dangerFg)
-                StatementTile(Modifier.weight(1f), "رصيد الدين", result.debtBalance, state.currency, c.bgTertiary, c.fg1)
-            }
-            result.rows.forEach { row ->
-                RowCard {
-                    Column {
-                        Text(row.label, style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1)
-                        Ltr { Text(row.dmy, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp)) }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AmountText(row.amount, state.currency, row.color.toColor(c), LedgerType.sm, sign = row.sign, fontWeight = FontWeight.Bold)
-                        RowActions(
-                            onEdit = if (row.sourceType != StatementSource.BANK && row.sourceType != StatementSource.ASSET_SALE) {
-                                {
-                                    when (row.sourceType) {
-                                        StatementSource.EXPENSE -> state.rawExpenses.firstOrNull { it.id == row.sourceId }?.let { vm.openEditExpense(it) }
-                                        StatementSource.PURCHASE -> state.rawPurchases.firstOrNull { it.id == row.sourceId }?.let { p ->
-                                            vm.openEditPurchase(p, state.rawAssets.firstOrNull { it.purchaseId == p.id })
-                                        }
-                                        StatementSource.DEBT -> state.rawDebts.firstOrNull { it.id == row.sourceId }?.let { vm.openEditDebt(it) }
-                                        StatementSource.BANK -> {}
-                                        StatementSource.ASSET_SALE -> {}
-                                    }
-                                }
-                            } else null,
-                            onDelete = {
-                                when (row.sourceType) {
-                                    StatementSource.EXPENSE -> vm.deleteExpense(row.sourceId)
-                                    StatementSource.PURCHASE -> vm.deletePurchase(row.sourceId)
-                                    StatementSource.DEBT -> vm.deleteDebt(row.sourceId)
-                                    StatementSource.BANK -> vm.deleteBankTx(row.sourceId)
-                                    StatementSource.ASSET_SALE -> vm.deleteAssetSale(row.sourceId)
-                                }
-                            },
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun StatementTile(modifier: Modifier, label: String, amount: Double, currency: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
-    Column(
-        modifier.background(bg, RoundedCornerShape(LedgerRadius.md.dp)).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+fun MoreMenuScreen(
+    entries: List<MoreMenuEntry>,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
-        Text(label, fontSize = 10.sp, color = fg)
-        AmountText(amount, currency, fg, LedgerType.sm, fontWeight = FontWeight.Bold)
+        items(entries, key = { it.titleRes }) { entry ->
+            LedgerCard(onClick = entry.onClick) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(entry.titleRes),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Icon(
+                        Lucide.ChevronLeft,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-fun MoreBankImportScreen(state: LedgerState, vm: AppViewModel) {
-    val c = LocalLedgerColors.current
-    if (!vm.bankReviewOpen) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .dashedBorder(c.borderSubtle, LedgerRadius.md.dp)
-                .padding(vertical = 28.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            LineIcon(LedgerIconPaths.upload, c.fg3, size = 28.dp, strokeWidth = 1.6f)
-            Text("ارفع كشف حساب Excel / CSV / PDF", style = LedgerType.sm, color = c.fg2)
-            Row(
-                Modifier
-                    .background(c.accent, RoundedCornerShape(8.dp))
-                    .clickable { vm.startBankImport() }
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-            ) {
-                Text("اختيار ملف", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
-            }
-        }
+fun PartnersScreen(
+    state: LedgerState,
+    contentPadding: PaddingValues,
+    onToggleActive: (PartnerRow) -> Unit,
+    onEdit: (PartnerRow) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    if (state.partnerRows.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.empty_partners_title),
+            body = stringResource(R.string.empty_partners_body),
+            modifier = modifier.padding(top = contentPadding.calculateTopPadding()),
+        )
         return
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            "تم العثور على ${state.dupCount} حركة مكررة مسبقاً — تم استبعادها تلقائياً",
-            fontSize = 11.sp,
-            color = c.infoFg,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(c.infoSoft, RoundedCornerShape(LedgerRadius.md.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatementTile(Modifier.weight(1f), "وارد", state.bankIn, state.currency, c.successSoft, c.successFg)
-            StatementTile(Modifier.weight(1f), "صادر", state.bankOut, state.currency, c.dangerSoft, c.dangerFg)
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        if (state.partnerPctTotal > 100.0) {
+            item(key = "warning") {
+                StatTile(
+                    label = stringResource(R.string.partner_pct_warning),
+                    tone = MoneyTone.Warning,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { PercentText(state.partnerPctTotal) }
+            }
         }
-        state.bankRows.forEach { b -> BankRowCard(b, state.currency, vm) }
+        items(state.partnerRows, key = { it.id }) { partner ->
+            LedgerCard {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(
+                            partner.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (partner.active) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        Text(
+                            partner.networkLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        // The basis decides which line of the waterfall the percentage
+                        // applies to, so it is spelled out rather than left implicit.
+                        Text(
+                            partner.profitBasisLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        PercentText(partner.pct)
+                        RowActions(
+                            itemLabel = partner.name,
+                            onDelete = { onDelete(partner.id) },
+                            onEdit = { onEdit(partner) },
+                        )
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = spacing.sm),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LedgerFilterChip(
+                        selected = partner.active,
+                        onClick = { onToggleActive(partner) },
+                        label = stringResource(
+                            if (partner.active) {
+                                R.string.partner_active
+                            } else {
+                                R.string.partner_inactive
+                            },
+                        ),
+                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        SectionLabel(stringResource(R.string.label_total_earned))
+                        AmountText(
+                            partner.earned,
+                            state.currency,
+                            tone = MoneyTone.Revenue,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
+/**
+ * The party statement.
+ *
+ * Arguably the most useful screen in the app, and previously buried three levels down behind
+ * a flat dropdown of every counterparty with nothing on screen until one was chosen.
+ */
 @Composable
-private fun BankRowCard(b: BankRow, currency: String, vm: AppViewModel) {
-    val c = LocalLedgerColors.current
-    SectionCard {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text(b.desc, style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1)
-                Ltr { Text(b.dmy, fontSize = 11.sp, color = c.fg3, modifier = Modifier.padding(top = 2.dp)) }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AmountText(
-                    b.amount, currency,
-                    if (b.direction == "in") c.successFg else c.dangerFg,
-                    LedgerType.sm,
-                    sign = if (b.direction == "in") "+" else "-",
-                    fontWeight = FontWeight.Bold,
+fun StatementScreen(
+    state: LedgerState,
+    selected: String?,
+    contentPadding: PaddingValues,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    val result = remember(state, selected) { state.statementFor(selected) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        item(key = "picker") {
+            LedgerSelectField(
+                selected = selected,
+                options = state.counterpartyList,
+                label = stringResource(R.string.field_counterparty),
+                itemLabel = { it },
+                onSelect = onSelect,
+                placeholder = stringResource(R.string.select_counterparty),
+            )
+        }
+
+        if (selected.isNullOrBlank()) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.empty_statement_title),
+                    body = stringResource(R.string.empty_statement_body),
                 )
-                RowActions(onDelete = { vm.deleteBankTx(b.id) })
+            }
+            return@LazyColumn
+        }
+
+        item(key = "totals") {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                StatTile(
+                    label = stringResource(R.string.label_incoming),
+                    tone = MoneyTone.Revenue,
+                    modifier = Modifier.weight(1f),
+                ) { AmountText(result.inTotal, state.currency, tone = MoneyTone.Revenue) }
+                StatTile(
+                    label = stringResource(R.string.label_outgoing),
+                    tone = MoneyTone.Cost,
+                    modifier = Modifier.weight(1f),
+                ) { AmountText(result.outTotal, state.currency, tone = MoneyTone.Cost) }
+                StatTile(
+                    label = stringResource(R.string.label_debt_balance),
+                    tone = MoneyTone.Neutral,
+                    modifier = Modifier.weight(1f),
+                ) { AmountText(result.debtBalance, state.currency, tone = MoneyTone.Auto) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LedgerTextField(
-                value = b.counterparty,
-                onValueChange = { vm.setBankCounterparty(b.id, it) },
-                placeholder = "الطرف المقابل",
-                modifier = Modifier.weight(1f),
-            )
-            if (b.isOut) {
+
+        items(result.rows, key = { "${it.sourceType}:${it.sourceId}" }) { row ->
+            LedgerCard {
                 Row(
-                    Modifier
-                        .background(c.accentSoft, RoundedCornerShape(6.dp))
-                        .clickable { vm.convertBankToExpense(b) }
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("تحويل لمصروف", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.accent)
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(row.label, style = MaterialTheme.typography.bodyLarge)
+                        DateText(row.date)
+                    }
+                    AmountText(
+                        row.amount,
+                        state.currency,
+                        tone = row.color.toTone(),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
                 }
             }
         }
@@ -276,67 +289,380 @@ private fun BankRowCard(b: BankRow, currency: String, vm: AppViewModel) {
 }
 
 @Composable
-fun MoreSettingsScreen(state: LedgerState, vm: AppViewModel) {
-    val c = LocalLedgerColors.current
-    val context = LocalContext.current
-    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        uri?.let { vm.exportBackup(context.contentResolver, it) }
+fun PaymentMethodsScreen(
+    state: LedgerState,
+    contentPadding: PaddingValues,
+    onEdit: (String, String, String) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    if (state.pmRows.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.empty_methods_title),
+            body = stringResource(R.string.empty_methods_body),
+            modifier = modifier.padding(top = contentPadding.calculateTopPadding()),
+        )
+        return
     }
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { vm.importBackup(context.contentResolver, it) }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionCard {
-            Text("رمز العملة", fontSize = 11.sp, color = c.fg2, modifier = Modifier.padding(bottom = 6.dp))
-            LedgerTextField(
-                value = state.currency,
-                onValueChange = { vm.setCurrency(it) },
-                modifier = Modifier.width(60.dp),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        }
-        SectionCard {
-            Text("نسخة احتياطية", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1, modifier = Modifier.padding(bottom = 8.dp))
-            Text(
-                "احفظ نسخة من كل بياناتك في ملف تختاره، أو استعد بياناتك من نسخة محفوظة مسبقاً.",
-                fontSize = 11.sp,
-                color = c.fg2,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        items(state.pmRows, key = { it.id }) { row ->
+            LedgerCard {
                 Row(
-                    Modifier
-                        .weight(1f)
-                        .background(c.accent, RoundedCornerShape(8.dp))
-                        .clickable { exportLauncher.launch("hotspot-ledger-backup-${todayIso()}.json") }
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("تصدير نسخة احتياطية", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
-                }
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .background(c.bgTertiary, RoundedCornerShape(8.dp))
-                        .clickable {
-                            importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
-                        }
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Text("استيراد نسخة احتياطية", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = c.fg1)
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(row.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            row.kindLabel,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        // Labelled "throughput", not "net": the figure adds inflows and
+                        // outflows together, so calling it a balance would be wrong.
+                        SectionLabel(stringResource(R.string.label_throughput))
+                        AmountText(
+                            row.net,
+                            state.currency,
+                            tone = MoneyTone.Neutral,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        RowActions(
+                            itemLabel = row.name,
+                            onDelete = { onDelete(row.id) },
+                            onEdit = { onEdit(row.id, row.name, row.kindLabel) },
+                        )
+                    }
                 }
             }
         }
-        SectionCard {
-            Text("الخصوصية", style = LedgerType.sm, fontWeight = FontWeight.SemiBold, color = c.fg1, modifier = Modifier.padding(bottom = 4.dp))
-            Text(
-                "كل بياناتك محفوظة محلياً على جهازك فقط. لا يتم إرسال أي شيء لأي طرف خارجي.",
-                fontSize = 11.sp,
-                color = c.fg2,
-                lineHeight = 18.sp,
-            )
+    }
+}
+
+@Composable
+fun VirtualAccountsScreen(
+    state: LedgerState,
+    contentPadding: PaddingValues,
+    onOpen: (String) -> Unit,
+    onEdit: (VirtualAccountEntity) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        item(key = "summary") {
+            LedgerCard {
+                SummaryRow(stringResource(R.string.label_overall_balance)) {
+                    AmountText(state.overallBalance, state.currency, tone = MoneyTone.Auto)
+                }
+                SummaryRow(
+                    stringResource(R.string.label_allocated),
+                    Modifier.padding(top = spacing.sm),
+                ) { AmountText(state.allocatedTotal, state.currency, tone = MoneyTone.Neutral) }
+                SummaryRow(
+                    stringResource(R.string.label_unallocated),
+                    Modifier.padding(top = spacing.sm),
+                    emphasised = true,
+                ) { AmountText(state.unallocated, state.currency, tone = MoneyTone.Auto) }
+            }
+        }
+
+        if (state.accounts.isEmpty()) {
+            item(key = "empty") {
+                EmptyState(
+                    title = stringResource(R.string.empty_accounts_title),
+                    body = stringResource(R.string.empty_accounts_body),
+                )
+            }
+        } else {
+            items(state.accounts, key = { it.id }) { account ->
+                LedgerCard(onClick = { onOpen(account.id) }) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                            Text(account.name, style = MaterialTheme.typography.bodyLarge)
+                            if (account.note.isNotBlank()) {
+                                Text(
+                                    account.note,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AmountText(
+                                account.balance,
+                                state.currency,
+                                tone = MoneyTone.Neutral,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            RowActions(
+                                itemLabel = account.name,
+                                onDelete = { onDelete(account.id) },
+                                onEdit = { onEdit(account) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Category management.
+ *
+ * `addCategory`, `updateCategory`, `archiveCategory` and `unarchiveCategory` have existed in
+ * the repository from the beginning with no caller anywhere in the UI, so until now there was
+ * no way to create, rename or archive a category from inside the app at all.
+ */
+@Composable
+fun CategoriesScreen(
+    state: LedgerState,
+    contentPadding: PaddingValues,
+    onEdit: (CategoryEntity) -> Unit,
+    onArchive: (String) -> Unit,
+    onUnarchive: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    if (state.categories.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.empty_categories_title),
+            body = stringResource(R.string.empty_categories_body),
+            modifier = modifier.padding(top = contentPadding.calculateTopPadding()),
+        )
+        return
+    }
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        items(state.categories, key = { it.id }) { category ->
+            LedgerCard {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(category.name, style = MaterialTheme.typography.bodyLarge)
+                            // The chip beside this row names an *action* ("أرشفة"), so on its
+                            // own it told the user what would happen rather than what is —
+                            // an archived category and a live one looked identical. The pill
+                            // states the category's actual condition.
+                            if (category.archived) {
+                                StatusPill(
+                                    text = stringResource(R.string.category_archived),
+                                    tone = MoneyTone.Neutral,
+                                )
+                            }
+                        }
+                        Text(
+                            category.kind,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        // Categories are archived, never deleted: rows already filed under
+                        // one must keep resolving to a name.
+                        AssistChip(
+                            onClick = {
+                                if (category.archived) onUnarchive(category.id)
+                                else onArchive(category.id)
+                            },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (category.archived) {
+                                            R.string.action_unarchive
+                                        } else {
+                                            R.string.action_archive
+                                        },
+                                    ),
+                                )
+                            },
+                            // Stays an assist chip rather than becoming a LedgerFilterChip:
+                            // this names an action, not a state, and a filter chip would
+                            // announce itself to a screen reader as "not selected".
+                            shape = PillShape,
+                        )
+                        RowActions(
+                            itemLabel = category.name,
+                            onDelete = { onArchive(category.id) },
+                            onEdit = { onEdit(category) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AssetSalesScreen(
+    state: LedgerState,
+    contentPadding: PaddingValues,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    if (state.assetSaleRows.isEmpty()) {
+        EmptyState(
+            title = stringResource(R.string.empty_asset_sales_title),
+            body = stringResource(R.string.empty_asset_sales_body),
+            modifier = modifier.padding(top = contentPadding.calculateTopPadding()),
+        )
+        return
+    }
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+        items(state.assetSaleRows, key = { it.id }) { sale ->
+            LedgerCard {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                        Text(sale.assetName, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "${sale.buyer} · ${sale.qty}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        DateText(sale.date)
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        AmountText(
+                            sale.salePrice,
+                            state.currency,
+                            tone = MoneyTone.Revenue,
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        RowActions(
+                            itemLabel = sale.assetName,
+                            onDelete = { onDelete(sale.id) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen(
+    state: LedgerState,
+    contentPadding: PaddingValues,
+    onCurrencyChange: (String) -> Unit,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    // Held locally and pushed on change; the old field wrote to Room on every keystroke.
+    var currency by remember(state.currency) { mutableStateOf(state.currency) }
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = spacing.gutter,
+            end = spacing.gutter,
+            top = contentPadding.calculateTopPadding() + spacing.md,
+            bottom = contentPadding.calculateBottomPadding() + spacing.xxl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(spacing.md),
+    ) {
+        item(key = "currency") {
+            LedgerCard {
+                SectionLabel(stringResource(R.string.settings_currency))
+                LedgerTextField(
+                    value = currency,
+                    onValueChange = {
+                        currency = it
+                        if (it.isNotBlank()) onCurrencyChange(it)
+                    },
+                    label = stringResource(R.string.field_currency_symbol),
+                    modifier = Modifier.padding(top = spacing.sm),
+                )
+            }
+        }
+
+        item(key = "backup") {
+            LedgerCard {
+                SectionLabel(stringResource(R.string.settings_backup))
+                Text(
+                    stringResource(R.string.settings_backup_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = spacing.sm),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
+                    Button(onClick = onExport, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_export))
+                    }
+                    OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.settings_import))
+                    }
+                }
+            }
+        }
+
+        item(key = "privacy") {
+            LedgerCard {
+                SectionLabel(stringResource(R.string.settings_privacy))
+                Text(
+                    stringResource(R.string.settings_privacy_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = spacing.sm),
+                )
+            }
         }
     }
 }

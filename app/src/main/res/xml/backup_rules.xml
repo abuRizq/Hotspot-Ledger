@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 11 and below. The ledger database is financial data and is deliberately NOT
+  sent to Google's backup transport; the app ships its own explicit JSON export/import
+  instead, which the user controls. Only UI preferences are eligible.
+-->
+<full-backup-content>
+    <exclude domain="database" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

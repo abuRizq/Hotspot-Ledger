@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      DayNight, so the launch window follows the system theme. The previous theme was
+      android:Theme.Material.Light.NoActionBar, which painted a white window behind dark
+      Compose content on every cold start in dark mode.
+    -->
+    <style name="Theme.HotspotLedger" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.HotspotLedger.Main</item>
+    </style>
+
+    <style name="Theme.HotspotLedger.Main" parent="android:Theme.DeviceDefault.DayNight">
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowBackground">@color/window_background</item>
+        <!-- Edge-to-edge is driven from MainActivity via enableEdgeToEdge(). -->
+        <item name="android:statusBarColor" tools:targetApi="21">@android:color/transparent</item>
+        <item name="android:navigationBarColor" tools:targetApi="21">@android:color/transparent</item>
+    </style>
+</resources>
